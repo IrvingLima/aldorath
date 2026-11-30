@@ -6,6 +6,8 @@
 
   const VENCE = { guerrero: 'picaro', picaro: 'mago', mago: 'guerrero' };
   const MAX_RONDAS = 40;
+  // M9: las ocho clases entran en el triángulo.
+  const ARQUETIPO = C.ARQUETIPO = { guerrero: 'guerrero', clerigo: 'guerrero', monje: 'guerrero', picaro: 'picaro', cazador: 'picaro', mago: 'mago', alquimista: 'mago', invocador: 'mago' };
 
   C.reducirPorArmadura = (dano, armadura) => dano * (1 - armadura / (armadura + 30));
 
@@ -14,8 +16,8 @@
 
   function triangulo(atacante, defensor) {
     if (!atacante.arquetipo || !defensor.arquetipo) return 1;
-    if (VENCE[atacante.arquetipo] === defensor.arquetipo) return 1.15;
-    if (VENCE[defensor.arquetipo] === atacante.arquetipo) return 0.87;
+    if (VENCE[atacante.arquetipo] === defensor.arquetipo) return 1.25;
+    if (VENCE[defensor.arquetipo] === atacante.arquetipo) return 0.8;
     return 1;
   }
 
@@ -42,18 +44,19 @@
     return {
       id: 'j', bando: 'a', nombre: p.nombre, esJugador: true,
       pv: p.pv, pvMax: A.personaje.pvMax(p), mana: p.mana, manaMax: A.personaje.manaMax(p),
-      dano: arma.dano.map((d) => d * filo * (roto ? 0.5 : 1) * (1 + (p.nivel - 1) * 0.03)),
-      escala: (1 + stats[clase.statArma] * 0.06) * (1 + bonos.dano),
+      dano: arma.dano.map((d) => d * filo * (roto ? 0.7 : 1) * (1 + (p.nivel - 1) * 0.03)),
+      // La fuerza ayuda a todos, aunque el arma dependa de otro atributo.
+      escala: (1 + stats[clase.statArma] * 0.06) * (clase.statArma === 'fuerza' ? 1 : 1 + stats.fuerza * 0.02) * (1 + bonos.dano),
       // La magia es fuerte pero cuesta maná: su poder no depende del filo del arma.
-      poderMagico: (9 + arma.dano[1] * filo * 0.35 + p.nivel * 0.8) * (1 + stats.inteligencia * 0.06) * rasgos.magia * (1 + bonos.magia),
-      armadura: D.objetos[p.armadura].armadura + (clase.armadura || 0) + bonos.armadura,
+      poderMagico: (9 + arma.dano[1] * filo * 0.35 + p.nivel * 0.8) * (1 + stats.inteligencia * 0.04) * rasgos.magia * (1 + bonos.magia),
+      armadura: D.objetos[p.armadura].armadura + (clase.armadura || 0) + bonos.armadura + stats.resistencia * 0.5,
       agilidad: stats.agilidad + bonos.agilidad, suerte: stats.suerte,
       critico: bonos.critico + ((p.arma.encanto && p.arma.encanto.critico) || 0) + ((p.arma.reforja && p.arma.reforja.critico) || 0),
       curaExtra: 1 + bonos.cura, venenoArma, companeros: bonos.companeros, primerCritico: bonos.primerCritico > 0,
       velocidad: arma.velocidad + (clase.rafaga || 0), iniciativaExtra: rasgos.iniciativa,
-      arquetipo: ['guerrero', 'picaro', 'mago'].includes(p.clase) ? p.clase : null,
+      arquetipo: ARQUETIPO[p.clase], regenera: 1 + p.nivel / 10,
       // Las técnicas de las ramas tienen preferencia sobre las básicas.
-      habilidades: [...ramas.reverse(), ...extras, ...clase.habilidades].filter((h) => !p.tactica.apagadas.includes(h.id)),
+      habilidades: (A.tecnicas ? A.tecnicas.equipadas(p) : [...ramas.reverse(), ...extras, ...clase.habilidades]).filter((h) => !p.tactica.apagadas.includes(h.id)),
       usadas: {},
     };
   }
@@ -64,7 +67,7 @@
     return {
       id: `e${i}`, bando: 'b', tipo: id, nombre: e.nombre, pv, pvMax: pv,
       dano: e.dano, escala: peligro, armadura: e.armadura, agilidad: e.agilidad, suerte: 2,
-      velocidad: 1, arquetipo: e.arquetipo || null, veneno: e.veneno, noMuerto: e.noMuerto,
+      velocidad: 1, arquetipo: e.arquetipo || null, veneno: e.veneno, noMuerto: e.noMuerto, pesado: pv >= 300,
     };
   }
 
@@ -76,7 +79,8 @@
   // No modifica al personaje: A.juego aplica el resultado.
   // peligro multiplica el daño enemigo según el rango de la misión.
   // peligro puede ser un número (daño) o { pv, dano }. aliados: cazadores que acuden a un jefe de mundo.
-  C.simular = function (p, enemigos, rng = Math.random, peligro = 1, aliados = []) {
+  // opciones: rondas (límite), huidaSegura (retirarse siempre funciona), seguro (nadie muere).
+  C.simular = function (p, enemigos, rng = Math.random, peligro = 1, aliados = [], opciones = {}) {
     const jugador = crearJugador(p);
     const escala = typeof peligro === 'number' ? { pv: 1, dano: peligro } : peligro;
     const endurecer = A.personaje.rasgos(p.razas).enemigoPV * escala.pv;
@@ -122,6 +126,11 @@
     function golpe(atacante, objetivo, h) {
       if (objetivo.pv <= 0) return;
       const esquiva = Math.max(0, Math.min(35, 3 + objetivo.agilidad * 1.2 - atacante.agilidad * 0.5));
+      if (objetivo.esquivas > 0) {
+        objetivo.esquivas -= 1;
+        anotar({ t: 'esquiva', de: atacante.id, a: objetivo.id, habilidad: h && h.nombre });
+        return;
+      }
       if (!(h && h.infalible) && prob(rng, esquiva)) {
         anotar({ t: 'esquiva', de: atacante.id, a: objetivo.id, habilidad: h && h.nombre });
         return;
@@ -134,11 +143,27 @@
       herir(atacante, objetivo, C.reducirPorArmadura(base, objetivo.armadura), { critico, habilidad: h && h.nombre });
       if (objetivo.pv <= 0) return;
       if (h && h.tipo === 'veneno') envenenar(objetivo, atacante.poderMagico * 0.15 + entre(rng, atacante.dano) * atacante.escala * 0.3, h.turnos);
+      efectos(atacante, objetivo, h, entre(rng, atacante.dano) * atacante.escala * ((h && h.mult) || 1));
       aturdir(objetivo, h);
       if (atacante.venenoArma && !objetivo.venenoActivo && prob(rng, atacante.venenoArma)) {
         envenenar(objetivo, entre(rng, atacante.dano) * atacante.escala * 0.35, 3);
       }
       if (atacante.veneno && prob(rng, atacante.veneno)) envenenar(objetivo, 4, 3);
+    }
+
+    // Romper armadura, saltar a otro rival y robar vida valen para golpes y hechizos.
+    function efectos(atacante, objetivo, h, base) {
+      if (!h) return;
+      if (h.rompe && objetivo.pv > 0 && !objetivo.rota) {
+        objetivo.rota = true;
+        objetivo.armadura *= h.rompe;
+        anotar({ t: 'texto', texto: `La armadura de ${objetivo.nombre} cede.` });
+      }
+      if (h.salta) {
+        const otro = vivos(objetivo.bando).find((x) => x !== objetivo);
+        if (otro) herir(atacante, otro, C.reducirPorArmadura(base * h.salta, otro.armadura * 0.5), { habilidad: h.nombre });
+      }
+      if (h.drena && h.tipo === 'golpe') curar(atacante, base * h.drena * 0.6, h.nombre);
     }
 
     function envenenar(u, dano, turnos) {
@@ -160,18 +185,22 @@
           const sagrado = h.contraNoMuerto && o.noMuerto ? h.contraNoMuerto : 1;
           const base = u.poderMagico * h.mult * sagrado * (0.85 + rng() * 0.3);
           const dano = herir(u, o, C.reducirPorArmadura(base, o.armadura * 0.5), { habilidad: h.nombre });
+          efectos(u, o, h, base);
           aturdir(o, h);
           if (h.drena) curar(u, dano * h.drena, h.nombre);
         });
       } else if (h.tipo === 'golpe' || h.tipo === 'veneno') {
         (h.area ? rivales : [rivales[0]]).forEach((o) => o && golpe(u, o, h));
       } else if (h.tipo === 'cura') {
-        curar(u, (u.poderMagico * h.mult + u.pvMax * 0.08) * u.curaExtra, h.nombre);
+        (h.grupo ? vivos(u.bando) : [u]).forEach((x) => curar(x, (u.poderMagico * h.mult + x.pvMax * 0.08) * u.curaExtra, h.nombre));
       } else if (h.tipo === 'guardia') {
-        u.guardia = h.turnos;
+        (h.grupo ? vivos(u.bando) : [u]).forEach((x) => { x.guardia = h.turnos; });
         anotar({ t: 'texto', de: u.id, habilidad: h.nombre, texto: `${u.nombre} usa ${h.nombre}: recibirá la mitad del daño.` });
+      } else if (h.tipo === 'sombra') {
+        u.esquivas = h.esquivas;
+        anotar({ t: 'texto', de: u.id, habilidad: h.nombre, texto: `${u.nombre} se funde con la sombra.` });
       } else if (h.tipo === 'invocar') {
-        const pv = Math.round(14 + u.poderMagico * 0.9);
+        const pv = Math.round((14 + u.poderMagico * 0.9) * (h.factor || 1));
         const espiritu = {
           id: 's', bando: 'a', nombre: 'Espíritu invocado', pv, pvMax: pv,
           dano: [u.poderMagico * 0.26, u.poderMagico * 0.38], escala: 1, armadura: 4,
@@ -184,11 +213,14 @@
 
     function elegirHabilidad(u) {
       const rivales = vivos('b').length;
+      const restante = vivos('b').reduce((t, x) => t + x.pv, 0);
       return u.habilidades.find((h) => {
         if (u.mana < h.mana || (h.usos && (u.usadas[h.id] || 0) >= h.usos)) return false;
         if (h.tipo === 'cura') return u.pv < u.pvMax * 0.5;
+        if (restante < 50 && (h.casteo || h.area || (h.mult || 0) >= 2)) return false;
         if (h.tipo === 'guardia') return !u.guardia && u.pv < u.pvMax * 0.8;
         if (h.tipo === 'invocar') return !unidades.some((x) => x.id === 's');
+        if (h.tipo === 'sombra') return !u.esquivas && u.pv < u.pvMax * 0.85;
         if (h.tipo === 'veneno') return !vivos('b')[0].venenoActivo;
         if (h.area) return rivales > 1 || !u.habilidades.some((x) => x.mult && !x.area && x.tipo !== 'cura');
         return true;
@@ -199,7 +231,7 @@
       const t = p.tactica;
       const parte = (u.pv / u.pvMax) * 100;
       if (t.retirada && parte <= t.retirada) {
-        const huir = Math.min(90, 40 + u.agilidad * 4);
+        const huir = opciones.huidaSegura || opciones.seguro ? 101 : Math.min(90, 40 + u.agilidad * 4);
         if (prob(rng, huir)) {
           resultado = 'huida';
           anotar({ t: 'texto', texto: `${u.nombre} se retira de la pelea.` });
@@ -240,13 +272,19 @@
       const rivales = vivos(u.bando === 'a' ? 'b' : 'a');
       if (!rivales.length) return;
       const objetivo = u.bando === 'a' ? rivales[0] : rivales[Math.floor(rng() * rivales.length)];
-      golpe(u, objetivo);
+      u.turnos = (u.turnos || 0) + 1;
+      golpe(u, objetivo, u.pesado && u.turnos % 4 === 0 ? { nombre: 'Golpe brutal', mult: 1.35 } : undefined);
       // Las armas rápidas a veces golpean dos veces.
       if (u.velocidad > 1 && prob(rng, (u.velocidad - 1) * 100) && objetivo.pv > 0) golpe(u, objetivo);
     }
 
-    for (let ronda = 1; ronda <= MAX_RONDAS && !resultado; ronda += 1) {
+    for (let ronda = 1; ronda <= (opciones.rondas || MAX_RONDAS) && !resultado; ronda += 1) {
       anotar({ t: 'ronda', n: ronda });
+      // A7: el maná vuelve poco a poco durante la pelea.
+      if (ronda > 1 && jugador.pv > 0 && jugador.mana < jugador.manaMax) {
+        jugador.mana = Math.min(jugador.manaMax, jugador.mana + jugador.regenera);
+        anotar({ t: 'mana', a: jugador.id, mana: Math.floor(jugador.mana) });
+      }
       const orden = unidades.filter((u) => u.pv > 0)
         .map((u) => ({ u, ini: u.agilidad + (u.iniciativaExtra || 0) + rng() * 8 }))
         .sort((x, y) => y.ini - x.ini);
@@ -277,11 +315,16 @@
       resultado = 'huida';
       anotar({ t: 'texto', texto: 'La pelea se alarga demasiado y te retiras.' });
     }
+    if (resultado === 'derrota' && opciones.seguro) {
+      resultado = 'huida';
+      jugador.pv = 1;
+      anotar({ t: 'texto', texto: `${jugador.nombre} logra escapar con vida por muy poco.` });
+    }
     anotar({ t: 'fin', resultado });
 
     return {
-      resultado, sucesos, inicio, usadas,
-      pv: Math.max(0, Math.round(jugador.pv)), mana: Math.round(jugador.mana),
+      resultado, sucesos, inicio, usadas, tecnicas: { ...jugador.usadas },
+      pv: Math.max(0, Math.round(jugador.pv)), mana: Math.floor(jugador.mana),
       caidos: unidades.filter((u) => u.bando === 'b' && u.pv <= 0).map((u) => u.tipo),
     };
   };

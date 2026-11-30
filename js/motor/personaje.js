@@ -10,7 +10,7 @@
 
   // Una raza mixta hereda el promedio de los rasgos de sus padres (§3).
   P.rasgos = function (razas) {
-    const lista = razas.map((id) => D.razas[id]);
+    const lista = razas.map((id) => D.razas[id] || D.razas.humano);
     const prom = (clave, base) => lista.reduce((s, r) => s + (r[clave] ?? base), 0) / lista.length;
     const mods = {};
     D.stats.forEach(([id]) => {
@@ -116,9 +116,9 @@
 
   P.NIVEL_MAX = 100;
   P.xpParaSubir = (nivel) => {
-    if (nivel <= 5) return 100 * nivel;
-    if (nivel >= 90) return 24460;
-    return 220 * nivel - 600 + (nivel > 69 ? (nivel - 69) * 480 : 0);
+    if (nivel <= 20) return 100 * nivel;
+    if (nivel >= 90) return 17325;
+    return 150 * nivel;
   };
 
   // Devuelve cuántos niveles se ganaron.
@@ -140,12 +140,15 @@
     return { xp, subidas };
   };
 
+  P.TOPE_SUAVE = 20;
+  P.costoStat = (p, id) => (p.stats[id] >= P.TOPE_SUAVE ? 2 : 1);
   P.subirStat = function (p, id) {
-    if (p.puntosLibres < 1 || !(id in p.stats)) return false;
+    if (!(id in p.stats) || p.puntosLibres < P.costoStat(p, id)) return false;
+    const costo = P.costoStat(p, id);
     const antesPV = P.pvMax(p);
     const antesMana = P.manaMax(p);
     p.stats[id] += 1;
-    p.puntosLibres -= 1;
+    p.puntosLibres -= costo;
     p.pv += P.pvMax(p) - antesPV;
     p.mana += P.manaMax(p) - antesMana;
     return true;
@@ -169,7 +172,7 @@
   };
 
   P.precioCompra = function (p, id) {
-    const carisma = 1 - Math.min(0.2, p.stats.carisma * 0.01);
+    const carisma = 1 - Math.min(0.25, p.stats.carisma * 0.02);
     const rebaja = 1 - Math.max(-0.5, Math.min(0.4, P.bonos(p).precio));
     return Math.max(1, Math.round(D.objetos[id].precio * P.rasgos(p.razas).precio * carisma * rebaja));
   };
@@ -246,7 +249,7 @@
     const o = D.objetos[p.arma.id];
     const max = P.durabilidadMax(p.arma);
     const falta = max - p.arma.durabilidad;
-    return falta <= 0 ? 0 : Math.max(1, Math.round((falta / max) * o.precio * 0.25));
+    return falta <= 0 ? 0 : Math.max(1, Math.round((falta / max) * o.precio * 0.4));
   };
 
   P.reparar = function (p) {

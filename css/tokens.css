@@ -19,7 +19,7 @@
   --f-titulo: Cinzel, "Felix Titling", "Palatino Linotype", "Book Antiqua", Georgia, serif;
   --f-texto: "Sitka Text", "Sitka", Constantia, "Palatino Linotype", Georgia, serif;
   --f-dato: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
-  --t-xs: .75rem; --t-s: .85rem; --t-m: 1rem; --t-l: 1.15rem; --t-xl: 1.45rem; --t-xxl: 2.1rem;
+  --t-xs: .8rem; --t-s: .875rem; --t-m: 1rem; --t-l: 1.15rem; --t-xl: 1.45rem; --t-xxl: 2.1rem;
 
   --e-1: .25rem; --e-2: .5rem; --e-3: .75rem; --e-4: 1rem; --e-5: 1.5rem; --e-6: 2rem; --e-7: 3rem;
   --radio: 4px; --radio-l: 8px;

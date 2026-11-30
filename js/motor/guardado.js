@@ -27,22 +27,57 @@
     });
   }
 
+  const PREVIA = `${BASE}.anterior`;
+  G.copiaAnterior = null;
+
+  const leerTexto = (clave) => {
+    try {
+      const texto = localStorage.getItem(clave);
+      return { texto, estado: texto ? JSON.parse(texto) : null };
+    } catch (e) {
+      return { texto: 'ilegible', estado: null };
+    }
+  };
+  const fecha = (s) => (s && s.mundo && s.mundo.ultimaVez) || 0;
+
+  // Devuelve la copia más reciente. Lanza si hay datos pero ninguno se puede leer:
+  // «no hay partida» y «partida rota» no son lo mismo.
   G.cargar = async function () {
+    let deBase = null;
+    let falloBase = false;
     try {
       db = await abrir();
-      const s = await operar('readonly', (a) => a.get(CLAVE));
-      if (s) return s;
+      deBase = (await operar('readonly', (a) => a.get(CLAVE))) || null;
     } catch (e) {
+      falloBase = Boolean(globalThis.indexedDB);
       db = null;
     }
-    const texto = localStorage.getItem(BASE);
-    return texto ? JSON.parse(texto) : null;
+    const local = leerTexto(BASE);
+    G.copiaAnterior = leerTexto(PREVIA).estado;
+    const candidatas = [deBase, local.estado].filter(Boolean).sort((x, y) => fecha(y) - fecha(x));
+    if (candidatas.length) return candidatas[0];
+    if (local.texto || G.copiaAnterior || (falloBase && local.texto !== null)) throw new Error('La partida guardada no se puede leer.');
+    return null;
   };
 
-  // Lanza un error si no se pudo guardar, para que la interfaz avise.
+  // Escribe en los dos almacenes y conserva la copia anterior. Lanza solo si fallan ambos.
   G.guardar = async function (s) {
-    if (db) await operar('readwrite', (a) => a.put(s, CLAVE));
-    else localStorage.setItem(BASE, JSON.stringify(s));
+    let guardado = false;
+    if (db) {
+      try {
+        await operar('readwrite', (a) => a.put(s, CLAVE));
+        guardado = true;
+      } catch (e) { /* queda localStorage */ }
+    }
+    try {
+      const previo = localStorage.getItem(BASE);
+      if (previo) {
+        try { JSON.parse(previo); localStorage.setItem(PREVIA, previo); } catch (e) { /* no se copia algo roto */ }
+      }
+      localStorage.setItem(BASE, JSON.stringify(s));
+      guardado = true;
+    } catch (e) { /* sin espacio o bloqueado */ }
+    if (!guardado) throw new Error('No se pudo guardar.');
   };
 
   G.exportar = function (s) {

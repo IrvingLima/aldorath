@@ -6,7 +6,7 @@
   const J = A.juego;
   const O = (A.oficios = {});
 
-  O.nivel = (p, oficio) => D.nivelesOficio.filter((n) => (p.oficioXP[oficio] || 0) >= n.xp).length - 1;
+  O.nivel = (p, oficio) => D.nivelesOficio.filter((n) => (((p.oficioXP || {})[oficio]) || 0) >= n.xp).length - 1;
   O.nombreNivel = (p, oficio) => D.nivelesOficio[O.nivel(p, oficio)].nombre;
   O.tiene = (p, oficio) => p.oficios.includes(oficio);
 
@@ -22,11 +22,13 @@
     return nota;
   }
 
-  // Cambiar un oficio que todavía no se puede practicar. No se pierde progreso.
+  // Antes del nivel 5 puedes cambiar de oficio una vez; se pierde lo practicado en el viejo.
+  O.puedeCambiar = (p) => p.nivel < 5 && !p.cambioOficio;
   O.cambiar = function (p, viejo, nuevo) {
-    if (!p.oficios.includes(viejo) || D.oficiosActivos.includes(viejo)) return false;
-    if (!D.oficiosActivos.includes(nuevo) || p.oficios.includes(nuevo)) return false;
+    if (!O.puedeCambiar(p) || !p.oficios.includes(viejo) || !D.oficios.includes(nuevo) || p.oficios.includes(nuevo)) return false;
     p.oficios[p.oficios.indexOf(viejo)] = nuevo;
+    delete p.oficioXP[viejo];
+    p.cambioOficio = true;
     return true;
   };
 
@@ -34,7 +36,7 @@
   O.impedimento = function (p, nodo) {
     if (!O.tiene(p, nodo.oficio)) return `Pide el oficio de ${nodo.oficio.toLowerCase()}.`;
     if (O.nivel(p, nodo.oficio) < nodo.nivel) return `Pide nivel ${D.nivelesOficio[nodo.nivel].nombre}.`;
-    if (!p.mochila[nodo.herramienta]) return `Necesitas: ${D.objetos[nodo.herramienta].nombre.toLowerCase()}.`;
+    if (nodo.herramienta && !p.mochila[nodo.herramienta]) return `Necesitas: ${D.objetos[nodo.herramienta].nombre.toLowerCase()}.`;
     return null;
   };
 
@@ -50,7 +52,12 @@
 
     if (nodo.emboscada && rng() * 100 < nodo.emboscada) {
       const grupo = nodo.enemigos[Math.floor(rng() * nodo.enemigos.length)];
-      informe.pelea = J.pelear(s, grupo, nodo.peligro, rng);
+      // La primera emboscada de cada zona avisa, no mata.
+      p.emboscadas = p.emboscadas || {};
+      const primera = !p.emboscadas[nodo.id];
+      p.emboscadas[nodo.id] = true;
+      informe.pelea = J.pelear(s, grupo, nodo.peligro, rng, [], { seguro: primera });
+      if (primera) informe.notas.push('Era tu primera emboscada aquí: ahora sabes lo que acecha.');
       informe.resultado = informe.pelea.resultado;
       if (informe.resultado === 'derrota') {
         J.avanzar(s, 1);
@@ -69,6 +76,11 @@
         P.agregar(p, objeto, n);
         informe.recogido[objeto] = (informe.recogido[objeto] || 0) + n;
       });
+      if (nodo.monedas) {
+        const ganado = nodo.monedas + O.nivel(p, nodo.oficio) * 12;
+        p.cobre += ganado;
+        informe.notas.push(`Cierras tratos por ${P.dinero(ganado)}.`);
+      }
       const nota = practicar(s, nodo.oficio, nodo.xp);
       if (nota) informe.notas.push(nota);
       J.diario(s, `${nodo.nombre}: ${O.lista(informe.recogido) || 'vuelves con las manos vacías'}.`);

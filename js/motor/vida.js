@@ -46,8 +46,13 @@
   function nuevaPersona(s, ciudad, rng, extra = {}) {
     const raza = rng() < 0.45 ? 'humano' : elegir(rng, Object.keys(D.razas));
     const edad = extra.edad ?? 17 + Math.floor(rng() * 30);
+    const reino = D.ciudades[ciudad].reino;
+    const gente = Object.values(s.mundo.personas);
+    const ocupados = new Set(gente.filter((q) => !q.muerto && q.ciudad === ciudad).map((q) => q.nombre));
+    const vetados = new Set(gente.filter((q) => q.jugador).map((q) => q.apellido));
+    const bautizo = A.bautizar(reino, rng, D.nombres[raza], ocupados, vetados);
     const x = L.crearPersona(s, {
-      nombre: elegir(rng, D.nombres[raza]), apellido: elegir(rng, V.apellidos), razas: [raza], clase: elegir(rng, Object.keys(D.clases)),
+      nombre: bautizo.nombre, apellido: bautizo.apellido, razas: [raza], clase: elegir(rng, Object.keys(D.clases)),
       oficio: elegir(rng, D.oficios), caracter: elegir(rng, D.caracteres), talento: elegir(rng, D.talentos).id, ciudad,
       nacido: s.mundo.dia - edad * ANIO - Math.floor(rng() * ANIO), nivel: 1 + Math.floor(rng() * Math.max(1, (edad - 15) / 2)),
       ...extra,
@@ -82,7 +87,7 @@
       for (let n = (mapa[c] || []).length; n < V.VECINOS; n += 1) nuevaPersona(s, c, rng);
       if (D.capitales.includes(c) && !(mapa[c] || []).some((x) => x.realeza)) {
         nuevaPersona(s, c, rng, {
-          realeza: true, titulo: c === 'Puerto Libre' ? 'Heredero pirata' : 'Heredero de la corona',
+          realeza: true, titulo: c === 'Veylmar' ? 'Heredero pirata' : 'Heredero de la corona',
           apellido: `de ${D.ciudades[c].reino}`, caracter: 'orgulloso', edad: 18 + Math.floor(rng() * 8),
         });
       }
@@ -91,7 +96,7 @@
     s.mundo.historias = s.mundo.historias.slice(0, 40);
     if (!s.mundo.guerras.length) W.declarar(s, 'Varkhan', 'Mirell', 55, rng);
     W.noticia(s, 'La regente Isaura vuelve a aplazar la coronación en Aldenmar.');
-    W.noticia(s, 'Los balleneros de Puerto Helado piden arpones más grandes.');
+    W.noticia(s, 'Los balleneros de Isenvar piden arpones más grandes.');
   };
 
   // ───── Un día en la vida de cada persona ─────
@@ -214,10 +219,17 @@
     const yo = s.mundo.personas[p.personaId];
     const razaDe = (i) => p.razas[i % p.razas.length];
     const sinPadres = p.origen === 'huerfano';
+    // En una familia nadie comparte nombre.
+    const usados = new Set([p.nombre]);
+    const nombreDe = (raza) => {
+      const n = A.bautizar(D.ciudades[yo.ciudad].reino, Math.random, D.nombres[raza], usados).nombre;
+      usados.add(n);
+      return n;
+    };
     const padres = ['mujer', 'hombre'].map((genero, i) => {
       const x = nuevaPersona(s, yo.ciudad, Math.random, {
         edad: p.edadInicial + 20 + Math.floor(Math.random() * 12), razas: [razaDe(i)], apellido: yo.apellido, genero,
-        nombre: elegir(Math.random, D.nombres[razaDe(i)]),
+        nombre: nombreDe(razaDe(i)),
         oficio: p.origen === 'herrero' ? 'Herrero' : p.origen === 'mercader' ? 'Mercader' : p.origen === 'cazadores' ? 'Peletero' : elegir(Math.random, D.oficios),
       });
       if (sinPadres || (p.origen === 'esclavo' && i === 1)) {
@@ -234,7 +246,7 @@
     if (!sinPadres && Math.random() < 0.7) {
       const edad = Math.max(6, p.edadInicial - 6 + Math.floor(Math.random() * 10));
       const h = nuevaPersona(s, yo.ciudad, Math.random, {
-        edad, razas: p.razas.slice(), apellido: yo.apellido, padres: yo.padres.slice(), nombre: elegir(Math.random, D.nombres[p.razas[0]]),
+        edad, razas: p.razas.slice(), apellido: yo.apellido, padres: yo.padres.slice(), nombre: nombreDe(p.razas[0]),
       });
       p.afinidad[h.id] = 45;
     }
@@ -297,7 +309,7 @@
     else if (p.hazanas.length && dado % 3 === 0 && rel !== 'familia') texto += ` He oído lo tuyo: eso de ${p.hazanas[p.hazanas.length - 1].toLowerCase()}.`;
     else if (dado % 4 === 0 && W.guerrasAqui(s).length) texto += ` ${de(c.guerra)}`;
     else if (s.mundo.plagas[p.ciudad]) texto += ` ${de(c.plaga)}`;
-    else if (W.festivalHoy(s.mundo.dia)) texto += ` ${de(c.festival)}`;
+    else if (dado % 5 === 2 && W.festivalHoy(s.mundo.dia)) texto += ` ${de(c.festival)}`;
     else if (dado % 3 === 1 && c[clima]) texto += ` ${de(c[clima])}`;
     else if (T.momento(s.mundo.hora) === 'Noche' && dado % 2) texto += ` ${de(c.noche)}`;
     return texto;
@@ -551,7 +563,8 @@
     // A veces un héroe del mundo se adelanta con un jefe.
     const hoy = W.diaDelAnio(s.mundo.dia);
     D.jefesMundo.forEach((j) => {
-      if (s.mundo.jefesMuertos[j.id] || hoy !== j.dia + j.dura - 1 || rng() > 0.15) return;
+      // Solo se te adelantan donde nunca has estado.
+      if (s.mundo.jefesMuertos[j.id] || hoy !== j.dia + j.dura - 1 || (p && p.visitadas.includes(j.ciudad)) || rng() > 0.15) return;
       const heroe = Object.values(s.mundo.personas).filter((x) => !x.muerto && !x.jugador && (x.rep || 0) >= 3500).sort((a, b) => b.rep - a.rep)[0];
       if (!heroe) return;
       s.mundo.jefesMuertos[j.id] = { por: nombre(heroe), dia: s.mundo.dia };

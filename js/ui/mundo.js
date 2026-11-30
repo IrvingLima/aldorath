@@ -81,7 +81,7 @@
     }).join('');
     return `${panel(`Dioses mayores · ${per.bendiciones.length} de 3 bendiciones`, `${per.maldicion > 0 ? `<p class="alerta">Cargas con un desfavor durante ${Math.ceil(per.maldicion)} días.</p>` : ''}${per.bendiciones.includes('devorador') ? `<p class="alerta">Cordura: ${Math.ceil(per.cordura)} / 100. Si llega a cero, pierdes este personaje. Rezar a un protector local la recupera.</p>` : ''}<div class="tablon">${mayores}</div>`, true)}
     ${panel('Dioses menores', lista(D.diosesMenores.map((d) => linea(d.nombre, `${d.texto} Altar en ${d.templo}.`,
-      per.menores.includes(d.id) ? '<small>Contigo</small>' : boton('ofrendaMenor', d.id, P.dinero(d.ofrenda), per.ciudad === d.templo && per.cobre >= d.ofrenda)))))}
+      per.menores.includes(d.id) ? '<small>Contigo</small>' : boton('ofrendaMenor', d.id, P.dinero(d.ofrenda), per.ciudad === d.templo && per.cobre >= d.ofrenda, '', per.ciudad !== d.templo ? `Su altar está en ${d.templo}` : 'No te alcanza')))))}
     ${panel('Otras creencias', lista([
       linea(`Protector de ${esc(per.ciudad)}`, per.protector ? `Te protege ${per.protector.dias} días más.` : 'Suerte durante diez días y algo de cordura.', boton('protector', '', '40 cobres', per.cobre >= 40)),
       ...D.creencias.map((c) => linea(c.nombre, c.texto, per.creencia === c.id ? '<small>Tu fe</small>' : boton('creencia', c.id, per.creencia ? 'Convertirte' : 'Abrazar'))),
@@ -111,7 +111,7 @@
       return `<article class="cartel"><header><span class="sello">${m.rango}</span><h3>${m.nombre}</h3></header><p>${m.texto}</p>
         <p class="datos">${m.ciudad} · ${m.salas.length} pisos y sala final<br>${tesoro ? `Tesoro tomado por ${esc(tesoro.por)}` : `Tesoro: ${D.objetos[m.premio].nombre}`}</p>
         ${boton('entrar', m.id, aqui ? 'Entrar' : 'Lejos de aquí', aqui, 'principal')}</article>`;
-    }).join('')}</div><p class="tenue">Pide como mucho un rango por debajo del de la mazmorra.</p>`, true);
+    }).join('')}</div><p class="tenue">Requisito para entrar: tu rango puede ser, como mucho, uno inferior al de la mazmorra.</p>`, true);
   };
   act.entrar = (v) => U.resolver(W.entrar(U.estado, v));
   act.salir = () => U.resolver(W.salir(U.estado), 'Sales con lo que llevas.');
@@ -132,7 +132,7 @@
       linea('Duelo', `Victorias: ${per.arena.victorias}`, boton('duelo', '', 'Pelear', capital)),
       linea('Torneo semanal', `Cada 7 días (hoy es el día ${s.mundo.dia}). Tres rondas. Ganados: ${per.arena.torneos}`, boton('torneo', '', 'Inscribirse', W.hayTorneo(s))),
     ])}`)}
-    ${panel('Guerra', lista(s.mundo.guerras.map((g, i) => ({ g, i })).filter(({ g }) => W.guerrasAqui(s).includes(g)).map(({ g, i }) => linea(`${g.a} contra ${g.b}`, `Combatirás por ${D.ciudades[per.ciudad].reino}. La muerte es real.`, boton('guerra', i, 'Ir al frente'))), 'Aquí no hay guerra.'))}
+    ${panel('Guerra', lista(s.mundo.guerras.map((g, i) => ({ g, i })).filter(({ g }) => W.guerrasAqui(s).includes(g)).map(({ g, i }) => linea(`${g.a} contra ${g.b}`, `Combatirás por ${D.ciudades[per.ciudad].reino}.`, boton('guerra', i, 'Ir al frente'))), 'Aquí no hay guerra.'))}
     ${panel('Jefes de mundo', `<p class="tenue">Otros tres cazadores pelean a tu lado, pero la muerte es real.</p>${lista(jefes)}`, true)}`;
   };
   act.duelo = () => U.resolver(W.arena(U.estado));
@@ -181,9 +181,11 @@
     const s = U.estado;
     const c = s.mundo.codice;
     const sec = A.codex.secciones(s);
-    const nombres = { historia: 'Historia', ciudades: 'Lugares', bestias: 'Bestias', objetos: 'Objetos', leyendas: 'Leyendas', dioses: 'Dioses y clanes', logros: 'Logros', arbol: 'Árbol familiar' };
+    const nombres = { historia: 'Historia', reinos: 'Reinos', gente: 'Gente', ciudades: 'Lugares', bestias: 'Bestias', objetos: 'Objetos', leyendas: 'Leyendas', dioses: 'Dioses y clanes', logros: 'Logros', arbol: 'Árbol familiar' };
     let cuerpo = '';
     if (U.seccion === 'historia') cuerpo = `<ol class="linea-tiempo">${D.historia.map(([a, t]) => `<li><b>${a < 0 ? `${-a} antes de la Caída` : `Año ${a}`}</b>${t}</li>`).join('')}</ol>`;
+    if (U.seccion === 'reinos') cuerpo = lista(Object.entries(D.reinosInfo).filter(([n]) => Object.keys(c.ciudades).some((x) => D.ciudades[x] && D.ciudades[x].reino === n)).map(([n, r]) => linea(`<span class="con-icono">${A.arte.escudo(A.arte.reinos[n], { tam: 30 })}${n}</span>`, `${r.continente} · ${A.guia.gobernante(s, n)}. ${r.texto}`)), 'Aún no conoces ningún reino.');
+    if (U.seccion === 'gente') cuerpo = lista(Object.keys(p().afinidad).map((id) => s.mundo.personas[id]).filter(Boolean).map((x) => linea(`<span class="con-icono">${A.arte.escudo(A.arte.persona(x), { tam: 28 })}${esc(A.legado.nombreCompleto(x))}</span>`, `${x.titulo ? `${x.titulo}. ` : ''}${x.muerto ? `Falleció ${esc(x.causa)}` : `${A.legado.edad(s, x)} años, en ${esc(x.ciudad)}`} · afinidad ${p().afinidad[x.id]}`)), 'Todavía no conoces a nadie.');
     if (U.seccion === 'ciudades') cuerpo = lista(Object.keys(c.ciudades).map((n) => linea(esc(n), `${D.ciudades[n].reino}. ${D.ciudades[n].texto} Especialidad: ${D.ciudades[n].especialidad}.`)));
     if (U.seccion === 'bestias') cuerpo = lista(Object.entries(c.bestias).filter(([id]) => D.enemigos[id] && id !== 'rival' && !id.startsWith('maestro')).map(([id, n]) => {
       const e = D.enemigos[id];

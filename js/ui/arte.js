@@ -138,7 +138,7 @@
     Qazhar: h('redondo', 'tenne', 'purpura', 'jefe', 'sol', 'oro'),
     Kharos: h('pendon', 'oro', 'tenne', 'banda', 'caballo', 'sable'),
     Caldris: h('clasico', 'celeste', 'azur', 'cortado', 'lobo', 'plata'),
-    'Islas Libres': h('pendon', 'sable', 'purpura', 'cuartelado', 'ancla', 'plata'),
+    'Veylar': h('pendon', 'sable', 'purpura', 'cuartelado', 'ancla', 'plata'),
   };
   const porEspecialidad = {
     torneos: 'corona', armaduras: 'torre', comercio: 'balanza', forja: 'martillo', minerales: 'montana', magia: 'ojo', hierbas: 'arbol', pesca: 'pez', grano: 'espiga',
@@ -207,8 +207,8 @@
   // Monedas de las tres clases (§8).
   R.dinero = function (cobre, { grande = false } = {}) {
     const c = Math.max(0, Math.floor(cobre));
-    const partes = [[Math.floor(c / 10000), 'oro', 'coronas de oro'], [Math.floor((c % 10000) / 100), 'plata', 'lunas de plata'], [c % 100, 'cobre', 'cobres']];
+    const partes = [[Math.floor(c / 10000), 'oro', ['corona', 'coronas']], [Math.floor((c % 10000) / 100), 'plata', ['luna', 'lunas']], [c % 100, 'cobre', ['cobre', 'cobres']]];
     return `<span class="monedas${grande ? ' grande' : ''}" role="img" aria-label="${A.personaje.dinero(c)}" title="${A.personaje.dinero(c)}">${partes
-      .map(([n, tipo]) => `<span class="moneda ${tipo}${n ? '' : ' nada'}"><i></i>${n}${grande ? `<em>${tipo}</em>` : ''}</span>`).join('')}</span>`;
+      .map(([n, tipo, nombres]) => `<span class="moneda ${tipo}${n ? '' : ' nada'}"><i></i>${n}${grande ? `<em>${nombres[n === 1 ? 0 : 1]}</em>` : ''}</span>`).join('')}</span>`;
   };
 })();

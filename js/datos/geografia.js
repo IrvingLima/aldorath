@@ -7,12 +7,11 @@
     Arvandor: 'El continente central: reinos humanos, caballeros, castillos y el gremio de aventureros.',
     Thalessia: 'El continente del este: desiertos, puertos de especias y magia antigua.',
     Norvask: 'El continente del norte: hielo, ruinas y las bestias más peligrosas.',
-    'Mar Abierto': 'Las Islas Libres, que no le deben nada a ningún rey.',
   };
 
   // raza: actitud inicial hacia cada raza. fuerza: peso militar en las guerras.
   D.reinosInfo = {
-    Aldenmar: { continente: 'Arvandor', fuerza: 8, gobernante: 'Regente Isaura de Valdor', texto: 'Caballeros, torneos y una guerra de sucesión latente.', raza: { demonio: -20, bestia: -10 } },
+    Aldenmar: { continente: 'Arvandor', fuerza: 8, gobernante: 'Regente Isaura de Velmir', texto: 'Caballeros, torneos y una guerra de sucesión latente.', raza: { demonio: -20, bestia: -10 } },
     Dunharrow: { continente: 'Arvandor', fuerza: 7, gobernante: 'Rey Thrain Manopétrea', texto: 'Reino enano de las mejores forjas. Guarda la tumba de Aldor.', raza: { elfo: -15, enano: 20 } },
     Sylvanna: { continente: 'Arvandor', fuerza: 6, gobernante: 'Reina Aelith', texto: 'El gran bosque élfico, en conflicto con los leñadores.', raza: { elfo: 20, enano: -10, demonio: -10 } },
     Mirell: { continente: 'Arvandor', fuerza: 4, gobernante: 'Consejo de los Lagos', texto: 'Comerciantes y barcazas. Neutral y rico.', raza: {} },
@@ -20,46 +19,45 @@
     Qazhar: { continente: 'Thalessia', fuerza: 7, gobernante: 'Sultana Nefira', texto: 'Caravanas, especias, asesinos y mercados negros.', raza: {} },
     Kharos: { continente: 'Thalessia', fuerza: 7, gobernante: 'Gran Jefa Ura Crin de Hierro', texto: 'Estepas de jinetes, sobre todo hombres bestia.', raza: { bestia: 25 } },
     Caldris: { continente: 'Norvask', fuerza: 6, gobernante: 'Rey Haldor el Cazador', texto: 'La frontera contra las bestias del norte.', raza: { draconiano: -10 } },
-    'Islas Libres': { continente: 'Mar Abierto', fuerza: 5, gobernante: 'La Reina Pirata Mordaza', texto: 'Piratas, mercenarios y deudas.', raza: { demonio: 10, goblin: 10 } },
+    'Veylar': { continente: 'Arvandor', cielo: 'Mar Abierto', fuerza: 5, gobernante: 'La Reina Pirata Mordaza', texto: 'Piratas, mercenarios y deudas.', raza: { demonio: 10, goblin: 10 } },
   };
 
   // [x, y] en un mapa de 1000 × 640; cada unidad son unos 2 km.
   const ciudad = (reino, x, y, texto, especialidad) => ({ reino, x, y, texto, especialidad });
   D.ciudades = {
     Aldenmar: ciudad('Aldenmar', 400, 330, 'La capital: la corte, el gran gremio y la arena de torneos.', 'torneos'),
-    Valdor: ciudad('Aldenmar', 460, 290, 'Castillos de la vieja nobleza.', 'armaduras'),
-    'Puente Viejo': ciudad('Aldenmar', 365, 385, 'Un cruce de caminos que huele a sal y a pan.', 'comercio'),
-    'Forja Alta': ciudad('Dunharrow', 300, 250, 'La capital enana, tallada en la montaña.', 'forja'),
-    'Pico de Hierro': ciudad('Dunharrow', 235, 215, 'Minas que nunca duermen.', 'minerales'),
-    'Valle del Yunque': ciudad('Dunharrow', 265, 300, 'Talleres junto a un río de agua helada.', 'forja'),
+    Velmir: ciudad('Aldenmar', 460, 290, 'Castillos de la vieja nobleza.', 'armaduras'),
+    'Kordal': ciudad('Aldenmar', 365, 385, 'Un cruce de caminos que huele a sal y a pan. Los viajeros aún la llaman «el Puente Viejo».', 'comercio'),
+    'Vorgath': ciudad('Dunharrow', 300, 250, 'La capital enana, tallada en la montaña.', 'forja'),
+    'Durghal': ciudad('Dunharrow', 235, 215, 'Minas que nunca duermen.', 'minerales'),
+    'Thrakmor': ciudad('Dunharrow', 265, 300, 'Talleres junto a un río de agua helada.', 'forja'),
     Sylvanna: ciudad('Sylvanna', 205, 390, 'Una ciudad entre ramas, donde la magia es antigua.', 'magia'),
-    'Claro del Alba': ciudad('Sylvanna', 150, 345, 'Druidas y huertos sagrados.', 'hierbas'),
-    'Torre del Búho': ciudad('Sylvanna', 165, 450, 'La biblioteca de los magos del bosque.', 'magia'),
+    'Aelwen': ciudad('Sylvanna', 150, 345, 'Druidas y huertos sagrados.', 'hierbas'),
+    'Ulweth': ciudad('Sylvanna', 165, 450, 'La biblioteca de los magos del bosque.', 'magia'),
     Mirell: ciudad('Mirell', 330, 470, 'Ciudad sobre pilotes, banqueros y barqueros.', 'comercio'),
-    'Puerto de los Lagos': ciudad('Mirell', 275, 520, 'Barcazas y pescado ahumado.', 'pesca'),
-    'Molino Viejo': ciudad('Mirell', 405, 505, 'Grano para medio continente.', 'grano'),
+    'Llymar': ciudad('Mirell', 275, 520, 'Barcazas y pescado ahumado.', 'pesca'),
+    'Senvik': ciudad('Mirell', 405, 505, 'Grano para medio continente.', 'grano'),
     Varkhan: ciudad('Varkhan', 530, 390, 'Murallas negras y desfiles cada semana.', 'armas'),
-    'Fortaleza Negra': ciudad('Varkhan', 555, 325, 'Nadie entra sin salvoconducto.', 'armas'),
-    'Campo de Sangre': ciudad('Varkhan', 500, 460, 'Se levantó sobre la última batalla de Aldor.', 'reliquias'),
+    'Drakmor': ciudad('Varkhan', 555, 325, 'Nadie entra sin salvoconducto.', 'armas'),
+    'Vharak': ciudad('Varkhan', 500, 460, 'Se levantó sobre la última batalla de Aldor.', 'reliquias'),
     Qazhar: ciudad('Qazhar', 780, 420, 'Cúpulas, sombras y cuchillos.', 'especias'),
-    'Puerto de las Especias': ciudad('Qazhar', 715, 480, 'Todo se vende, incluso lo que no está en venta.', 'especias'),
-    'Dunas Rojas': ciudad('Qazhar', 855, 480, 'La última agua antes de la Ciudad Tragada.', 'reliquias'),
+    'Zafhar': ciudad('Qazhar', 715, 480, 'Todo se vende, incluso lo que no está en venta.', 'especias'),
+    'Shadur': ciudad('Qazhar', 855, 480, 'La última agua antes de la Ciudad Tragada.', 'reliquias'),
     Kharos: ciudad('Kharos', 820, 300, 'Una capital de tiendas que cambia de forma.', 'monturas'),
-    'Campamento del Viento': ciudad('Kharos', 895, 255, 'Los mejores caballos del mundo.', 'monturas'),
-    'Paso de las Manadas': ciudad('Kharos', 760, 225, 'Por aquí cruzan las migraciones.', 'pieles'),
+    'Veykhar': ciudad('Kharos', 895, 255, 'Los mejores caballos del mundo.', 'monturas'),
+    'Tharuk': ciudad('Kharos', 760, 225, 'Por aquí cruzan las migraciones.', 'pieles'),
     Caldris: ciudad('Caldris', 450, 120, 'Salones de madera y fuego perpetuo.', 'pieles'),
-    'Puerto Helado': ciudad('Caldris', 580, 95, 'Balleneros y hielo.', 'pesca'),
-    'Paso del Lobo': ciudad('Caldris', 350, 80, 'La puerta hacia lo salvaje.', 'pieles'),
-    'Puerto Libre': ciudad('Islas Libres', 640, 560, 'La capital sin rey.', 'contrabando'),
-    'Isla del Ron': ciudad('Islas Libres', 555, 590, 'Destilerías y olvido.', 'ron'),
-    'Roca del Pirata': ciudad('Islas Libres', 730, 590, 'Un faro que atrae barcos a las rocas.', 'contrabando'),
+    'Isenvar': ciudad('Caldris', 580, 95, 'Balleneros y hielo.', 'pesca'),
+    'Ulvargard': ciudad('Caldris', 350, 80, 'La puerta hacia lo salvaje.', 'pieles'),
+    'Veylmar': ciudad('Veylar', 640, 560, 'La capital sin rey.', 'contrabando'),
+    'Bramara': ciudad('Veylar', 555, 590, 'Destilerías y olvido.', 'ron'),
+    'Veylkar': ciudad('Veylar', 730, 590, 'Un faro que atrae barcos a las rocas.', 'contrabando'),
   };
-  D.capitales = ['Aldenmar', 'Forja Alta', 'Sylvanna', 'Mirell', 'Varkhan', 'Qazhar', 'Kharos', 'Caldris', 'Puerto Libre'];
-  D.ciudadesAbiertas = Object.keys(D.ciudades);
+  D.capitales = ['Aldenmar', 'Vorgath', 'Sylvanna', 'Mirell', 'Varkhan', 'Qazhar', 'Kharos', 'Caldris', 'Veylmar'];
 
   // ───── Rangos ─────
   const rango = (id, rep, peligro, nivel) => ({ id, rep, peligro, nivel });
-  D.rangos = [rango('F', 0, 1.15, 1), rango('E', 70, 1.5, 3), rango('D', 240, 1.5, 6), rango('C', 600, 1.6, 10),
+  D.rangos = [rango('F', 0, 1.15, 1), rango('E', 50, 1.5, 3), rango('D', 180, 1.35, 6), rango('C', 450, 1.6, 10),
     rango('B', 1500, 1.7, 17), rango('A', 3500, 1, 26), rango('S', 7000, 1, 36), rango('SS', 12000, 1, 50)];
 
   // ───── Equipo de rango alto (nunca se queda estancado) ─────
@@ -159,8 +157,8 @@
   bestia('recluta', 'E', 'Recluta imperial', 'Varkhan', 'La magia', H);
   bestia('inquisidor', 'C', 'Verdugo imperial', 'Varkhan', 'La astucia', H);
   bestia('hechicero_guerra', 'B', 'Hechicero de guerra', 'Varkhan', 'Las dagas', M);
-  bestia('campeon_negro', 'A', 'Campeón de la Fortaleza Negra', 'Varkhan', 'La magia', { ...H, armadura: 1.3 });
-  bestia('revenant', 'S', 'Retornado de Campo de Sangre', 'Varkhan', 'La luz', { noMuerto: true });
+  bestia('campeon_negro', 'A', 'Campeón de Drakmor', 'Varkhan', 'La magia', { ...H, armadura: 1.3 });
+  bestia('revenant', 'S', 'Retornado de Vharak', 'Varkhan', 'La luz', { noMuerto: true });
   // Thalessia
   bestia('escorpion', 'E', 'Escorpión gigante', 'Thalessia', 'El frío', { veneno: 35, armadura: 1.3 });
   bestia('asesino', 'D', 'Asesino a sueldo', 'Thalessia', 'La fuerza', L);
@@ -204,7 +202,7 @@
   // Grupos: cada enemigo pelea más débil para que el conjunto equivalga al rango.
   D.escalaGrupo = [null, { pv: 1, dano: 1 }, { pv: 0.62, dano: 0.66 }, { pv: 0.45, dano: 0.5 }];
   // Obtenidos con pruebas/calibrar.js y suavizados en los primeros rangos.
-  D.escalaRango = { F: 1.4, E: 1.55, D: 2.1, C: 2.05, B: 1.9, A: 1.9, S: 1.9, SS: 1.95 };
+  D.escalaRango = { F: 1.4, E: 1.55, D: 1.8, C: 2.05, B: 1.9, A: 1.9, S: 1.9, SS: 1.95 };
   const mision = (reino, id, r, nombre, texto, enemigos) => {
     const g = D.escalaGrupo[enemigos.length];
     const k = D.escalaRango[r];
@@ -224,7 +222,7 @@
     'B|Caza real|El grifo de las cumbres se ha comido al halconero del rey.|grifo_viejo',
     'B|Los mercenarios del pretendiente|Alguien arma a hombres sin contrato.|mercenario,mercenario',
     'A|Eco bajo el castillo|Un retornado camina por las mazmorras reales.|campeon_negro',
-    'S|La sombra sobre Valdor|Un dragón adulto exige tributo.|dragon_adulto',
+    'S|La sombra sobre Velmir|Un dragón adulto exige tributo.|dragon_adulto',
     'SS|El rey que no descansa|En la cripta real alguien reclama el trono.|rey_caido',
   ]);
   tablon('Dunharrow', [
@@ -264,7 +262,7 @@
     'C|El verdugo fugitivo|Se llevó sus herramientas.|inquisidor',
     'B|Magia prohibida|Un hechicero de guerra rompió filas.|hechicero_guerra',
     'A|El campeón caído|Defiende solo un puente.|campeon_negro',
-    'S|Los que no murieron|Campo de Sangre devuelve a sus muertos.|revenant',
+    'S|Los que no murieron|Vharak devuelve a sus muertos.|revenant',
     'SS|La corona de ceniza|El eco de un rey exige un ejército.|rey_caido',
   ]);
   tablon('Qazhar', [
@@ -297,7 +295,7 @@
     'S|El wyrm del glaciar|Se oye crujir el hielo.|wyrm',
     'SS|El heraldo|Anuncia al Titán.|titan_menor',
   ]);
-  tablon('Islas Libres', [
+  tablon('Veylar', [
     'F|Polizones|No quieren bajar del barco.|naufrago,naufrago',
     'E|Pelea de muelle|Un recluta lejos de casa.|recluta',
     'D|Motín|Un bucanero con ideas.|bucanero',
@@ -313,15 +311,15 @@
   const mazmorra = (id, ciudadId, r, nombre, texto, salas, jefe, premio) => ({ id, ciudad: ciudadId, rango: r, nombre, texto, salas, jefe, premio });
   D.mazmorras = [
     mazmorra('alcantarillas', 'Aldenmar', 'E', 'Cisternas de la capital', 'El pozo se secó y se oyen ruidos abajo.', [['rata', 'rata'], ['raterillo'], ['perro', 'perro']], 'alfa', 'cuero'),
-    mazmorra('ruinas_sylva', 'Torre del Búho', 'C', 'Archivo enraizado', 'Libros que muerden.', [['arana_bosque', 'arana_bosque'], ['treant'], ['esqueleto', 'esqueleto']], 'bruja', 'manto_runico'),
-    mazmorra('bodega', 'Roca del Pirata', 'B', 'Pecio de la reina', 'Un cargamento que nadie puede reclamar.', [['bucanero', 'bucanero'], ['sirena'], ['capitan_ahogado']], 'serpiente', 'susurro'),
-    mazmorra('tumulos', 'Paso del Lobo', 'B', 'Túmulos del primer invierno', 'Cada piso es más frío.', [['draugr'], ['lobo_hielo', 'lobo_hielo'], ['draugr', 'draugr']], 'yeti', 'daga4'),
-    mazmorra('galerias', 'Pico de Hierro', 'A', 'Ciudadela enana sellada', 'Sellada hace siglos, y por algo.', [['kobold', 'kobold', 'kobold'], ['golem'], ['golem_hierro'], ['dragon_joven']], 'senor_forja', 'martillo_durn'),
-    mazmorra('estepa', 'Campamento del Viento', 'A', 'Túmulo de los jinetes', 'Los caballos no se acercan.', [['jinete', 'jinete'], ['draugr', 'draugr'], ['behemot']], 'khan_roto', 'viento_ura'),
-    mazmorra('claro', 'Claro del Alba', 'A', 'La raíz del mundo', 'El primer árbol aún respira.', [['treant', 'treant'], ['bruja'], ['hidra']], 'guardian_bosque', 'raiz_madre'),
-    mazmorra('fortaleza', 'Fortaleza Negra', 'S', 'Arsenal imperial', 'El imperio guarda lo que no entiende.', [['inquisidor', 'inquisidor'], ['hechicero_guerra'], ['campeon_negro']], 'revenant', 'trueno_gnomo'),
-    mazmorra('ciudad_tragada', 'Dunas Rojas', 'S', 'La Ciudad Tragada', 'Sus torres asoman con la tormenta.', [['escorpion', 'escorpion', 'escorpion'], ['basilisco', 'basilisco'], ['djinn']], 'faraon', 'manos_silencio'),
-    mazmorra('tumba_aldor', 'Forja Alta', 'SS', 'La tumba de Aldor', 'El Rey Durmiente. O su espada.', [['senor_forja'], ['revenant'], ['wyrm'], ['titan_menor']], 'rey_caido', 'colmillo_aldor'),
+    mazmorra('ruinas_sylva', 'Ulweth', 'C', 'Archivo enraizado', 'Libros que muerden.', [['arana_bosque', 'arana_bosque'], ['treant'], ['esqueleto', 'esqueleto']], 'bruja', 'manto_runico'),
+    mazmorra('bodega', 'Veylkar', 'B', 'Pecio de la reina', 'Un cargamento que nadie puede reclamar.', [['bucanero', 'bucanero'], ['sirena'], ['capitan_ahogado']], 'serpiente', 'susurro'),
+    mazmorra('tumulos', 'Ulvargard', 'B', 'Túmulos del primer invierno', 'Cada piso es más frío.', [['draugr'], ['lobo_hielo', 'lobo_hielo'], ['draugr', 'draugr']], 'yeti', 'daga4'),
+    mazmorra('galerias', 'Durghal', 'A', 'Ciudadela enana sellada', 'Sellada hace siglos, y por algo.', [['kobold', 'kobold', 'kobold'], ['golem'], ['golem_hierro'], ['dragon_joven']], 'senor_forja', 'martillo_durn'),
+    mazmorra('estepa', 'Veykhar', 'A', 'Túmulo de los jinetes', 'Los caballos no se acercan.', [['jinete', 'jinete'], ['draugr', 'draugr'], ['behemot']], 'khan_roto', 'viento_ura'),
+    mazmorra('claro', 'Aelwen', 'A', 'La raíz del mundo', 'El primer árbol aún respira.', [['treant', 'treant'], ['bruja'], ['hidra']], 'guardian_bosque', 'raiz_madre'),
+    mazmorra('fortaleza', 'Drakmor', 'S', 'Arsenal imperial', 'El imperio guarda lo que no entiende.', [['inquisidor', 'inquisidor'], ['hechicero_guerra'], ['campeon_negro']], 'revenant', 'trueno_gnomo'),
+    mazmorra('ciudad_tragada', 'Shadur', 'S', 'La Ciudad Tragada', 'Sus torres asoman con la tormenta.', [['escorpion', 'escorpion', 'escorpion'], ['basilisco', 'basilisco'], ['djinn']], 'faraon', 'manos_silencio'),
+    mazmorra('tumba_aldor', 'Vorgath', 'SS', 'La tumba de Aldor', 'El Rey Durmiente. O su espada.', [['senor_forja'], ['revenant'], ['wyrm'], ['titan_menor']], 'rey_caido', 'colmillo_aldor'),
   ];
 
   // ───── Jefes de mundo: fechas fijas del año de 120 días ─────
@@ -329,18 +327,18 @@
     const f = D.fuerzaRango.SS;
     D.enemigos[id] = {
       nombre, rango: 'SS', region: D.reinosInfo[D.ciudades[ciudadId].reino].continente, debilidad: extra.debilidad, unico: true,
-      pv: Math.round(f.pv * 9.5), dano: f.dano.map((x) => Math.round(x * 2)), armadura: f.armadura, agilidad: 20, xp: 8000,
+      pv: Math.round(f.pv * 6), dano: f.dano.map((x) => Math.round(x * 2)), armadura: f.armadura, agilidad: 20, xp: 8000,
       botin: [['trofeo_mundo', 100], ['corazon_bestia', 100]],
     };
-    return { id, nombre, ciudad: ciudadId, dia, dura: 5 };
+    return { id, nombre, ciudad: ciudadId, dia, dura: 10 };
   };
   D.jefesMundo = [
-    jefeMundo('jm_gusanos', 'El Rey de los Gusanos', 'Dunas Rojas', 18, { debilidad: 'El ruido' }),
-    jefeMundo('jm_aranas', 'La Madre de las Arañas', 'Torre del Búho', 38, { debilidad: 'El fuego' }),
+    jefeMundo('jm_gusanos', 'El Rey de los Gusanos', 'Shadur', 18, { debilidad: 'El ruido' }),
+    jefeMundo('jm_aranas', 'La Madre de las Arañas', 'Ulweth', 38, { debilidad: 'El fuego' }),
     jefeMundo('jm_reina', 'La Reina de las Arenas', 'Qazhar', 58, { debilidad: 'El agua' }),
-    jefeMundo('jm_leviatan', 'El Leviatán', 'Puerto Libre', 78, { debilidad: 'El rayo' }),
-    jefeMundo('jm_titan', 'El Titán de Hielo', 'Puerto Helado', 103, { debilidad: 'El fuego' }),
-    jefeMundo('jm_dragon', 'El Último Dragón', 'Pico de Hierro', 117, { debilidad: 'Su nostalgia' }),
+    jefeMundo('jm_leviatan', 'El Leviatán', 'Veylmar', 78, { debilidad: 'El rayo' }),
+    jefeMundo('jm_titan', 'El Titán de Hielo', 'Isenvar', 103, { debilidad: 'El fuego' }),
+    jefeMundo('jm_dragon', 'El Último Dragón', 'Durghal', 117, { debilidad: 'Su nostalgia' }),
   ];
 
   // ───── Comercio: precio base y ciudades donde abunda (barato) o falta (caro) ─────

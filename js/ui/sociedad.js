@@ -12,7 +12,7 @@
     const [id, t] = v.split('|');
     const sube = L.tratar(U.estado, id, t);
     if (sube) U.respuesta = `La charla va bien. Afinidad +${sube}.`;
-    return U.resolver(sube || null);
+    return U.resolver(sube);
   };
   act.emparejar = (v) => U.resolver(L.emparejar(U.estado, v), 'Ahora sois pareja.');
   act.companero = (v) => U.resolver(L.reclutarCompanero(U.estado, v), 'Se une a tu camino.');
@@ -49,7 +49,7 @@
     const nivel = per.casas[per.ciudad] || 0;
     const aqui = L.tieneCasaAqui(per);
     const cofre = Object.entries(per.cofre).map(([id, n]) => linea(`${D.objetos[id].nombre} ×${n}`, '', boton('sacar', id, 'Sacar', aqui)));
-    const mochila = Object.entries(per.mochila).map(([id, n]) => linea(`${D.objetos[id].nombre} ×${n}`, '', boton('guardarCofre', id, 'Guardar', aqui)));
+    const mochila = Object.entries(per.mochila).map(([id, n]) => linea(`${D.objetos[id].nombre} ×${n}`, '', boton('guardarCofre', id, 'Guardar', aqui, '', 'Necesitas una casa aquí')));
     return `${panel(`Casa en ${esc(per.ciudad)}`, `<p>${nivel ? `Nivel ${nivel} de 3. Aquí descansas gratis y recuperas todo.` : 'No tienes casa aquí.'} Cada nivel de tu mejor casa da experiencia y vida.</p>
       ${nivel < 3 ? boton('casa', '', `${nivel ? 'Ampliar' : 'Comprar'} · ${P.dinero(L.costoCasa(per))}`, per.estatus >= 1 && per.cobre >= L.costoCasa(per)) : ''}
       ${per.estatus < 1 ? '<p class="tenue">Necesitas ser Ciudadano (pídelo en la corte de una capital).</p>' : ''}
@@ -112,13 +112,13 @@
     const per = p();
     const capital = D.capitales.includes(per.ciudad);
     const req = L.requisitos(s);
-    const tierras = per.tierras.map((t, i) => linea(`Tierras junto a ${esc(t.ciudad)}`, `Mejora ${t.mejora} de 3 · rinden ${P.dinero(110 * (t.mejora + 1))} al día`,
+    const tierras = per.tierras.map((t, i) => linea(`Tierras junto a ${esc(t.ciudad)}`, `Mejora ${t.mejora} de 3 · rinden ${P.dinero(L.renta(per, t))} al día`,
       t.mejora < 3 ? boton('mejorarTierra', i, `Mejorar · ${P.dinero(8000 * (t.mejora + 1))}`, per.cobre >= 8000 * (t.mejora + 1)) : ''));
     return `${panel(`Eres ${D.estatus[per.estatus].nombre}`, `<p>${D.estatus[per.estatus].abre}</p>
       ${req ? `<h3>Siguiente: ${req.nombre}</h3><p class="datos">${req.abre}</p><ul class="requisitos">${req.lista.map(([t, ok]) => `<li class="${ok ? 'hay' : 'falta'}">${t}</li>`).join('')}</ul>
         ${boton('ascender', '', capital ? 'Pedir el título' : 'Se pide en una capital', capital && req.cumple, 'principal')}` : '<p>No hay título más alto que pedir.</p>'}`)}
     ${panel('La corte', `${lista([
-      linea('Misión de la corona', 'Da favor real y fama. Pide ser Notable. La muerte es real.', boton('corona', '', 'Aceptar', capital && per.estatus >= 3)),
+      linea('Misión de la corona', 'Da favor real y fama. Pide ser Notable.', boton('corona', '', 'Aceptar', capital && per.estatus >= 3)),
       linea('Asistir a la corte', 'Una vez por semana: fama y quizá favor.', boton('asistir', '', 'Asistir', capital && per.estatus >= 3 && s.mundo.dia - per.corte >= 7)),
     ])}<p>Favor real: <strong>${per.favor}</strong></p>`)}
     ${panel('Tierras y ejército', `${lista(tierras, 'Sin tierras.')}<div class="fila">

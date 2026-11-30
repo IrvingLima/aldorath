@@ -46,7 +46,6 @@
   });
 
   // ───── Oficios practicables en esta fase ─────
-  D.oficiosActivos = ['Minero', 'Herrero', 'Herborista', 'Alquimista'];
   D.nivelesOficio = [
     { nombre: 'Aprendiz', xp: 0 }, { nombre: 'Oficial', xp: 60 }, { nombre: 'Experto', xp: 200 },
     { nombre: 'Maestro', xp: 500 }, { nombre: 'Gran Maestro', xp: 1100 },
@@ -54,18 +53,18 @@
 
   // botin: [objeto, mínimo, máximo, probabilidad %, solo de noche]
   D.nodos = [
-    { id: 'cantera', oficio: 'Minero', herramienta: 'pico', nivel: 0, nombre: 'Cantera de la muralla', texto: 'Piedra vieja y vetas pobres. Nadie te molesta.', xp: 8,
+    { id: 'cantera', oficio: 'Minero', herramienta: 'pico', nivel: 0, nombre: 'Cantera de la muralla', texto: 'Piedra vieja y vetas pobres. Nadie te molesta.', xp: 12,
       botin: [['hierro', 2, 3, 100], ['carbon', 1, 2, 100]], emboscada: 0, enemigos: [], peligro: 1 },
     { id: 'minas', oficio: 'Minero', herramienta: 'pico', nivel: 1, nombre: 'Minas abandonadas', texto: 'Los túneles crujen. Algo anida dentro.', xp: 14,
       botin: [['hierro', 3, 4, 100], ['carbon', 1, 3, 100], ['plata', 1, 2, 70]], emboscada: 25, enemigos: [['arana'], ['esqueleto']], peligro: 1.4 },
     { id: 'galeria', oficio: 'Minero', herramienta: 'pico', nivel: 2, nombre: 'Galería profunda', texto: 'Bajo la ciudad. De noche los cristales brillan.', xp: 24,
-      botin: [['plata', 2, 3, 100], ['hierro', 2, 3, 100], ['cristal', 1, 1, 15], ['cristal', 1, 2, 60, true]], emboscada: 40, enemigos: [['golem'], ['esqueleto', 'esqueleto']], peligro: 1.5 },
-    { id: 'prados', oficio: 'Herborista', herramienta: 'hoz', nivel: 0, nombre: 'Prados del río', texto: 'Hierbas comunes a la vista de la guardia.', xp: 8,
+      botin: [['plata', 2, 3, 100], ['hierro', 2, 3, 100], ['cristal', 1, 1, 15], ['cristal', 1, 2, 80, true]], emboscada: 25, enemigos: [['golem'], ['esqueleto', 'esqueleto']], peligro: 1.2 },
+    { id: 'prados', oficio: 'Herborista', herramienta: 'hoz', nivel: 0, nombre: 'Prados del río', texto: 'Hierbas comunes a la vista de la guardia.', xp: 12,
       botin: [['hierba', 2, 4, 100]], emboscada: 0, enemigos: [], peligro: 1 },
     { id: 'linde', oficio: 'Herborista', herramienta: 'hoz', nivel: 1, nombre: 'Linde del bosque', texto: 'La flor de luna solo se abre de noche.', xp: 14,
       botin: [['hierba', 2, 4, 100], ['flor_luna', 1, 1, 30], ['flor_luna', 2, 3, 100, true]], emboscada: 25, enemigos: [['lobo'], ['arana']], peligro: 1.4 },
     { id: 'canada', oficio: 'Herborista', herramienta: 'hoz', nivel: 2, nombre: 'Cañada sombría', texto: 'La raíz de sangre crece donde algo murió.', xp: 24,
-      botin: [['raiz', 1, 3, 100], ['flor_luna', 1, 2, 60], ['cristal', 1, 1, 10, true]], emboscada: 40, enemigos: [['oso'], ['lobo', 'lobo']], peligro: 1.5 },
+      botin: [['raiz', 1, 3, 100], ['flor_luna', 1, 2, 60], ['cristal', 1, 1, 10, true]], emboscada: 25, enemigos: [['oso'], ['lobo', 'lobo']], peligro: 1.2 },
   ];
 
   // ───── Recetas ─────
@@ -120,21 +119,20 @@
     { id: 'colosos', rango: 'C', nombre: 'Colosos en la cantera', texto: 'Dos estatuas de la época de Aldor han echado a andar.', enemigos: ['golem', 'golem'], tiempo: 2, paga: 1200, xp: 260, rep: 52 },
     { id: 'nido', rango: 'C', nombre: 'El nido del risco', texto: 'Un grifo se lleva potros de las cuadras reales.', enemigos: ['grifo'], tiempo: 2, paga: 1300, xp: 270, rep: 55 },
     { id: 'compania', rango: 'C', nombre: 'La compañía perdida', texto: 'Un capitán y su mago a sueldo viven del saqueo.', enemigos: ['capitan', 'renegado'], tiempo: 2, paga: 1600, xp: 320, rep: 65 },
-    { id: 'reytroll', rango: 'C', nombre: 'El Rey Troll', texto: 'Bajo la colina se ha coronado el más viejo de los trolls. Solo hay uno.', enemigos: ['reytroll'], tiempo: 2, paga: 9000, xp: 900, rep: 200, unica: 'reytroll' },
+    { id: 'reytroll', rango: 'C', nombre: 'El Rey Troll', texto: 'Bajo la colina se ha coronado el más viejo de los trolls. Solo hay uno.', enemigos: ['reytroll'], tiempo: 2, paga: 4000, xp: 900, rep: 200, unica: 'reytroll' },
   );
-  D.rangos.push({ id: 'B', rep: 1500, peligro: 1.7 });
-
+  
   // ───── Especializaciones (§5) ─────
   // Provisional: una rama al 10, otra al 25 y maestría al 40 sobre una de las dos.
   D.etapas = [
     { nivel: 10, rep: 150, maestro: 'maestro1', nombre: 'Primera rama' },
     { nivel: 25, rep: 600, maestro: 'maestro2', nombre: 'Segunda rama' },
-    { nivel: 40, rep: 1500, maestro: 'maestro3', nombre: 'Maestría' },
+    { nivel: 40, rep: 1500, maestro: 'maestro3', nombre: 'Maestría o tercera senda' },
   ];
   Object.assign(D.enemigos, {
     maestro1: { nombre: 'Maestro de la prueba', pv: 890, dano: [34, 51], armadura: 12, agilidad: 8, xp: 0, botin: [] },
-    maestro2: { nombre: 'Gran maestro', pv: 2910, dano: [85, 122], armadura: 20, agilidad: 14, xp: 0, botin: [] },
-    maestro3: { nombre: 'Leyenda viva', pv: 8970, dano: [198, 286], armadura: 28, agilidad: 20, xp: 0, botin: [] },
+    maestro2: { nombre: 'Gran maestro', pv: 2450, dano: [74, 106], armadura: 20, agilidad: 14, xp: 0, botin: [] },
+    maestro3: { nombre: 'Leyenda viva', pv: 5500, dano: [140, 200], armadura: 28, agilidad: 20, xp: 0, botin: [] },
   });
 
   const golpe = (id, nombre, mana, mult, extra = {}) => ({ id, nombre, mana, tipo: 'golpe', mult, ...extra });

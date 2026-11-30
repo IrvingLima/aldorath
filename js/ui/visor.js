@@ -66,7 +66,9 @@
     const li = document.createElement('li');
     li.className = clase;
     li.textContent = texto;
-    document.getElementById('registro').prepend(li);
+    const lista = document.getElementById('registro');
+    lista.appendChild(li);
+    lista.scrollTop = lista.scrollHeight;
   }
 
   function gritar(texto) {

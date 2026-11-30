@@ -5,8 +5,7 @@
   const P = A.personaje;
   const J = (A.juego = {});
 
-  J.VERSION = 4;
-  J.TRAMOS = ['Mañana', 'Tarde', 'Noche'];
+  J.VERSION = 5;
   J.ESTACIONES = ['Primavera', 'Verano', 'Otoño', 'Invierno'];
   J.COSTO_POSADA = 15;
 
@@ -117,13 +116,13 @@
   };
 
   J.pagaMision = function (p, m) {
-    return Math.round(m.paga * P.rasgos(p.razas).paga * (1 + Math.min(0.25, p.stats.carisma * 0.01)) * (1 + P.bonos(p).paga));
+    return Math.round(m.paga * P.rasgos(p.razas).paga * (1 + Math.min(0.3, p.stats.carisma * 0.02)) * (1 + P.bonos(p).paga));
   };
 
   // Pelea y gasta lo que la pelea gasta: vida, maná, pociones, filo y elixires.
-  J.pelear = function (s, enemigos, peligro, rng, aliados) {
+  J.pelear = function (s, enemigos, peligro, rng, aliados, opciones) {
     const p = s.personaje;
-    const pelea = A.combate.simular(p, enemigos, rng, peligro, aliados);
+    const pelea = A.combate.simular(p, enemigos, rng, peligro, aliados, opciones);
     p.pv = pelea.pv;
     p.mana = Math.min(pelea.mana, P.manaMax(p));
     Object.entries(pelea.usadas).forEach(([id, n]) => { if (n) P.agregar(p, id, -n); });
@@ -167,13 +166,14 @@
 
   // Qué especialización toca ahora y qué falta para intentarla.
   J.etapa = function (p) {
-    const n = p.ramas.length + (p.maestria ? 1 : 0);
+    const n = Math.min(3, p.ramas.length + (p.maestria ? 1 : 0));
     const etapa = D.etapas[n];
     if (!etapa) return null;
     const falta = [];
     if (p.nivel < etapa.nivel) falta.push(`nivel ${etapa.nivel}`);
     if (p.repGremio < etapa.rep) falta.push(`${etapa.rep} de reputación`);
-    const opciones = n === 2 ? p.ramas.slice() : D.ramas[p.clase].map((r) => r.id).filter((id) => !p.ramas.includes(id));
+    // En la tercera etapa se elige: dominar una senda propia o abrir la tercera.
+    const opciones = n === 2 ? D.ramas[p.clase].map((r) => r.id) : D.ramas[p.clase].map((r) => r.id).filter((id) => !p.ramas.includes(id));
     return { ...etapa, indice: n, falta, opciones };
   };
 
@@ -196,7 +196,7 @@
     }
     const antesPV = P.pvMax(p);
     const antesMana = P.manaMax(p);
-    const maestria = etapa.indice === 2;
+    const maestria = etapa.indice === 2 && p.ramas.includes(ramaId);
     if (maestria) p.maestria = ramaId;
     else p.ramas.push(ramaId);
     p.pv += P.pvMax(p) - antesPV;
@@ -241,7 +241,7 @@
       p.victorias += 1;
       xp += m.xp;
       diario(s, `Misión cumplida: ${m.nombre} (${P.dinero(informe.paga)}).`);
-      if (A.mundo) A.mundo.ganarFama(s, D.ciudades[p.ciudad].reino, Math.ceil(m.rep / 3));
+      if (A.mundo) A.mundo.ganarFama(s, D.ciudades[p.ciudad].reino, Math.ceil(m.rep / 2));
     } else {
       p.repGremio = Math.max(0, p.repGremio - Math.ceil(m.rep / 4));
       diario(s, `Te retiras de «${m.nombre}».`);
@@ -262,7 +262,7 @@
   J.morir = morir;
   function morir(s, m, motivo) {
     const p = s.personaje;
-    const causa = motivo || `cayó en «${m.nombre}»`;
+    const causa = motivo || (m ? `cayó en «${m.nombre}»` : 'murió');
     cronica(s, 'muerte', `${p.nombre} ${causa}. Tenía nivel ${p.nivel}.`);
     s.mundo.vidas.push({
       nombre: p.nombre, raza: P.nombreRaza(p.razas), clase: D.clases[p.clase].nombre,
@@ -273,39 +273,61 @@
     s.personaje = null;
   }
 
-  // Actualiza partidas de versiones anteriores sin perder nada.
+  // Completa campo por campo cualquier partida, también las de la versión actual.
   J.migrar = function (s) {
-    if (s && [1, 2, 3].includes(s.version) && s.mundo) {
+    if (!s || typeof s !== 'object' || !s.mundo || !Number.isInteger(s.version) || s.version < 1 || s.version > J.VERSION) return s;
+    try {
+      if (!s.mundo.jefesMuertos || typeof s.mundo.jefesMuertos !== 'object') s.mundo.jefesMuertos = {};
+      (A.ganchos.antes || []).forEach((f) => f(s));
       A.ganchos.mundo.forEach((f) => f(s));
       if (s.personaje) {
         P.completar(s.personaje);
         A.ganchos.nacer.forEach((f) => f(s, true));
       }
       s.version = J.VERSION;
+    } catch (e) {
+      s.version = 0; // ilegible: validar la rechazará sin tocar nada más
     }
     return s;
   };
 
-  // Comprueba lo mínimo antes de aceptar un archivo importado.
-  J.validar = function (s) {
-    if (!s || typeof s !== 'object' || s.version !== J.VERSION) return false;
+  const objeto = (x) => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
+  const numeros = (o, claves) => claves.every((k) => Number.isFinite(o[k]));
+  function comprobar(s) {
+    if (!objeto(s) || s.version !== J.VERSION) return false;
     const m = s.mundo;
-    if (!m || !Number.isInteger(m.dia) || ![0, 1, 2].includes(m.tramo)) return false;
-    if (!Array.isArray(m.cronica) || !Array.isArray(m.vidas) || typeof m.jefesMuertos !== 'object') return false;
+    if (!objeto(m) || !Number.isInteger(m.dia) || m.dia < 1 || ![0, 1, 2].includes(m.tramo)) return false;
+    if (!Number.isInteger(m.hora) || m.hora < 0 || m.hora > 23) return false;
+    if (!['cronica', 'vidas', 'noticias', 'guerras', 'reinos', 'historias', 'clanes'].every((k) => Array.isArray(m[k]))) return false;
+    if (!['jefesMuertos', 'personas', 'dueños', 'codice', 'logros', 'arcos', 'plagas'].every((k) => objeto(m[k]))) return false;
     if (!A.ganchos.validar.every((f) => f(s))) return false;
     const p = s.personaje;
     if (p === null) return true;
-    if (!D.ciudades[p.ciudad]) return false;
-    return Boolean(p && D.clases[p.clase] && D.origenes[p.origen] && Array.isArray(p.razas)
-      && p.razas.every((r) => D.razas[r]) && p.stats && D.stats.every(([id]) => Number.isFinite(p.stats[id]))
-      && p.arma && D.objetos[p.arma.id] && D.objetos[p.armadura] && p.mochila && p.tactica
-      && Object.keys(p.mochila).every((id) => D.objetos[id])
-      && Array.isArray(p.diario) && Array.isArray(p.hazanas)
-      && Array.isArray(p.armasGuardadas) && Array.isArray(p.armadurasGuardadas)
-      && p.armasGuardadas.every((a) => a && D.objetos[a.id]) && p.armadurasGuardadas.every((id) => D.objetos[id])
-      && p.oficioXP && Array.isArray(p.recetas) && Array.isArray(p.oficios) && Array.isArray(p.cartas)
-      && Array.isArray(p.ramas) && p.ramas.every((id) => D.ramas[p.clase].some((r) => r.id === id))
-      && Array.isArray(p.efectos) && p.efectos.every((e) => D.objetos[e.id] && D.objetos[e.id].efecto)
-      && [p.nivel, p.xp, p.pv, p.mana, p.cobre, p.repGremio].every(Number.isFinite));
+    if (!objeto(p) || !D.ciudades[p.ciudad] || !D.clases[p.clase] || !D.origenes[p.origen]) return false;
+    if (!Array.isArray(p.razas) || !p.razas.length || !p.razas.every((r) => D.razas[r])) return false;
+    if (!objeto(p.stats) || !numeros(p.stats, D.stats.map(([id]) => id))) return false;
+    if (!numeros(p, ['nivel', 'xp', 'pv', 'mana', 'cobre', 'repGremio', 'fatiga', 'estatus', 'favor', 'ejercito', 'cordura'])) return false;
+    if (p.nivel < 1 || p.cobre < 0 || p.repGremio < 0 || !D.estatus[p.estatus]) return false;
+    if (!objeto(p.arma) || !D.objetos[p.arma.id] || !D.objetos[p.armadura]) return false;
+    const listas = ['diario', 'hazanas', 'armasGuardadas', 'armadurasGuardadas', 'recetas', 'oficios', 'cartas', 'ramas', 'efectos', 'tierras', 'companeros', 'bendiciones', 'menores', 'bestias', 'deudas', 'rivales', 'visitadas'];
+    if (!listas.every((k) => Array.isArray(p[k]))) return false;
+    if (!['mochila', 'oficioXP', 'fama', 'afinidad', 'casas', 'cofre', 'devocion', 'arcos', 'tactica', 'carga'].every((k) => objeto(p[k]))) return false;
+    if (!Array.isArray(p.tactica.apagadas) || !numeros(p.tactica, ['pocion', 'retirada'])) return false;
+    if (!Object.keys(p.mochila).every((id) => D.objetos[id])) return false;
+    if (!p.armasGuardadas.every((a) => a && D.objetos[a.id]) || !p.armadurasGuardadas.every((id) => D.objetos[id])) return false;
+    if (!p.ramas.every((id) => D.ramas[p.clase].some((r) => r.id === id))) return false;
+    if (!p.efectos.every((e) => e && D.objetos[e.id] && D.objetos[e.id].efecto)) return false;
+    if (!p.bendiciones.every((id) => D.diosesMayores.some((d) => d.id === id)) || !p.menores.every((id) => D.diosesMenores.some((d) => d.id === id))) return false;
+    if (p.creencia && !D.creencias.some((c) => c.id === p.creencia)) return false;
+    if (!m.personas[p.personaId] || !p.companeros.every((c) => c && m.personas[c.id])) return false;
+    // Prueba de humo: lo que se calcula en cada pantalla no puede lanzar.
+    return Number.isFinite(P.pvMax(p)) && Number.isFinite(P.manaMax(p)) && Boolean(P.rango(p));
+  }
+  J.validar = function (s) {
+    try {
+      return comprobar(s);
+    } catch (e) {
+      return false;
+    }
   };
 })();

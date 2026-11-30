@@ -3,8 +3,8 @@
   const A = globalThis.A;
   const { ui: U, datos: D, personaje: P, juego: J } = A;
   const esc = U.esc;
-  const boton = (accion, valor, texto, activo = true, clase = '') =>
-    `<button type="button" class="${clase}" data-accion="${accion}" data-valor="${valor}" ${activo ? '' : 'disabled'}>${texto}</button>`;
+  const boton = (accion, valor, texto, activo = true, clase = '', porque = '') =>
+    `<button type="button" class="${clase}" data-accion="${accion}" data-valor="${valor}" ${activo ? '' : 'disabled'}>${texto}</button>${!activo && porque ? `<small class="porque">${porque}</small>` : ''}`;
 
   U.boton = boton;
   const vistas = (U.vistas = {});
@@ -25,7 +25,7 @@
     <section class="panel"><h2>Comprar</h2><div class="lista">${venta.map(([id, o]) => `
       <div><span><strong>${o.nombre}</strong> ${U.rareza(o.rareza)}<small>${describir(o)}</small></span>
       ${o.clase === 'herramienta' && p.mochila[id] ? boton('comprar', id, 'Ya lo tienes', false)
-        : boton('comprar', id, P.dinero(P.precioCompra(p, id)), p.cobre >= P.precioCompra(p, id))}</div>`).join('')}</div></section>
+        : boton('comprar', id, P.dinero(P.precioCompra(p, id)), p.cobre >= P.precioCompra(p, id), '', 'No te alcanza')}</div>`).join('')}</div></section>
     <section class="panel"><h2>Forja</h2><div class="lista">
       <div><span><strong>Reparar: ${esc(P.nombreArma(p.arma))}</strong><small>Durabilidad ${p.arma.durabilidad} / ${P.durabilidadMax(p.arma)}</small></span>
       ${boton('reparar', '', costo ? P.dinero(costo) : 'Intacta', costo > 0 && p.cobre >= costo)}</div></div>
@@ -39,6 +39,7 @@
 
   U.describir = describir;
   function describir(o) {
+    if (o.clase === 'libro') return 'Enseña una técnica de combate';
     if (o.clase === 'arma') return `Daño ${o.dano[0]}–${o.dano[1]} · Velocidad ${o.velocidad} · Durabilidad ${o.durabilidad}`;
     if (o.clase === 'armadura') return `Armadura ${o.armadura}${o.mana ? ` · Maná +${o.mana}` : ''}`;
     if (o.cura) return `Restaura el ${o.cura * 100} % de la vida`;
@@ -123,7 +124,7 @@
     if (!archivo) return;
     try {
       const nueva = await A.guardado.importar(archivo);
-      if (!(await U.confirmar('Importar partida', 'Reemplazará la partida actual por la del archivo.', 'Reemplazar'))) return;
+      if (U.estado && !(await U.confirmar('Importar partida', 'Reemplazará la partida actual por la del archivo.', 'Reemplazar'))) return;
       U.estado = nueva;
       U.vista = 'ciudad';
       await U.guardar();

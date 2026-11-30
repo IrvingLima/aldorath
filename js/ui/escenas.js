@@ -29,6 +29,7 @@
       ...W.jefesPresentes(s).filter((j) => j.ciudad === per.ciudad).map((j) => `¡${j.nombre} está aquí! Búscalo en Arena y guerra.`),
       per.pv < P.pvMax(per) * 0.5 && 'Te queda poca vida. Descansa antes de pelear.',
       per.fatiga >= 70 && `${T.estado(per)}: peleas peor hasta que duermas.`,
+      per.arma.durabilidad < 10 && `Tu arma está a punto de romperse (${per.arma.durabilidad}). Repárala en el mercado.`,
       per.cartas.length && `Tienes ${per.cartas.length} ${per.cartas.length === 1 ? 'carta' : 'cartas'} sin responder.`,
     ].filter(Boolean);
     const lugares = [
@@ -94,7 +95,7 @@
       const escala = m.peligro || D.rangos.find((r) => r.id === m.rango).peligro;
       return `<article class="cartel${m.unica ? ' unica' : ''}"><header><span class="sello">${m.rango}</span><h3>${m.nombre}</h3></header>
         <p>${m.texto}</p><p class="datos">${m.enemigos.length ? m.enemigos.map((e) => D.enemigos[e].nombre).join(', ') : 'Sin combate'}${m.unica ? ' · Única en el mundo' : ''}</p>
-        <p class="datos">${R.dinero(J.pagaMision(per, m))} · ${m.tiempo * 4} horas · +${m.rep} reputación</p>
+        <p class="datos">Paga <strong>${P.dinero(J.pagaMision(per, m))}</strong> · ${m.tiempo * 4} horas · +${m.rep} reputación</p>
         ${m.enemigos.length ? U.peligro(m.enemigos, escala) : ''}
         <div class="fila">${boton('mision', m.id, cerrada ? 'Solo de noche' : 'Aceptar', !cerrada, 'principal')}${m.unica ? '' : boton('repetir', m.id, 'Repetir ×5', !cerrada)}</div></article>`;
     });
@@ -216,11 +217,11 @@
         <dt>Especialidad</dt><dd>${per.ramas.length ? P.ramasDe(per).map((r) => `${r.nombre}${per.maestria === r.id ? ' (maestría)' : ''}`).join(', ') : 'Ninguna todavía'}</dd>
         <dt>Apariencia</dt><dd>${esc(per.apariencia) || 'Sin describir'}</dd>
         <dt>Familia</dt><dd>${parientes.map((x) => `${nombre(x)} (${x.muerto ? 'falleció' : `${L.edad(s, x)} años`})`).join(', ') || 'Nadie'}</dd>
-        <dt>Bendiciones</dt><dd>${per.bendiciones.map((id) => D.diosesMayores.find((d) => d.id === id).nombre).join('; ') || 'Ninguna'}</dd>
+        <dt>Bendiciones</dt><dd>${per.bendiciones.map((id) => D.diosesMayores.find((d) => d.id === id)?.nombre).filter(Boolean).join('; ') || 'Ninguna'}</dd>
         <dt>Hazañas</dt><dd>${per.hazanas.map(esc).join('; ') || 'Ninguna todavía'}</dd><dt>Misiones</dt><dd>${per.victorias} cumplidas</dd></dl></section>
       <div class="columna">
-        <section class="panel"><h2>Atributos</h2>${per.puntosLibres ? `<p class="alerta">Tienes ${per.puntosLibres} puntos por repartir.</p>` : ''}
-          ${D.stats.map(([id, n, ayuda]) => `<div class="atributo" title="${ayuda}"><span>${n}</span>${U.barra('xp', per.stats[id], maximo, '')}<b>${per.stats[id]}</b>${per.puntosLibres ? `<button type="button" data-accion="stat" data-valor="${id}" aria-label="Subir ${n}">${ico('mas')}</button>` : '<span></span>'}</div>`).join('')}</section>
+        <section class="panel"><h2>Atributos</h2><small>Desde ${P.TOPE_SUAVE}, cada punto cuesta dos.</small>${per.puntosLibres ? `<p class="alerta">Tienes ${per.puntosLibres} puntos por repartir.</p>` : ''}
+          ${D.stats.map(([id, n, ayuda]) => `<div class="atributo" title="${ayuda}"><span>${n}</span>${U.barra('xp', per.stats[id], maximo, '')}<b>${per.stats[id]}</b>${per.puntosLibres >= P.costoStat(per, id) ? `<button type="button" data-accion="stat" data-valor="${id}" aria-label="Subir ${n}" title="Cuesta ${P.costoStat(per, id)} ${P.costoStat(per, id) === 1 ? 'punto' : 'puntos'}">${ico('mas')}</button>` : '<span></span>'}</div>`).join('')}</section>
         <section class="panel"><h2>Fama en los reinos</h2>${Object.keys(D.reinosInfo).map((r) => {
       const f = W.fama(per, r);
       return `<div class="atributo">${R.escudo(R.reinos[r], { tam: 20 })}<span>${r}</span><b>${f}</b><span></span></div>`;

@@ -14,10 +14,10 @@ de vez en cuando desde **Héroe → Partida**. Si ya tenías una partida de prue
 
 ### Primer día
 
-1. **Nacer en Aldorath:** diez pasos (sangre, cuna, crianza, vocación, oficios, nombre y edad, rostro, blasón, atributos).
-2. Responde la carta que te espera.
-3. En el **Gremio** cada contrato muestra el peligro, ensayado con tu estado actual.
-4. Duerme cuando te falte vida o energía. La muerte es definitiva.
+Tras crear el personaje (diez pasos), un mentor te guía jugando: recado, elegir técnica, primera pelea sin riesgo, decidir
+destino y dormir. Al terminar recibes una poción y una técnica. Se puede saltar y repetir desde **Partida**.
+
+En el teléfono hay cuatro destinos abajo y una barra con **Dormir** siempre a un toque.
 
 ## El mundo
 
@@ -32,6 +32,9 @@ de vez en cuando desde **Héroe → Partida**. Si ya tenías una partida de prue
 | Personaje | 7 razas y mestizaje, 6 orígenes, 8 clases, 24 especializaciones, 10 oficios, equipo hasta SS |
 | Sociedad | 14 dioses, 4 creencias, 20 clanes y el tuyo, pareja, hijos, casa, títulos, tierras, reinos propios y herencia |
 | Memoria | Códice, 28 logros, Crónica y árbol familiar con las armas de cada casa |
+| Técnicas | Tres equipadas, cinco rangos por escuela, 12 maestros con horario, tratados y práctica en combate |
+| Mercado y comercio | Puestos con tendero y horario, carromato ambulante, regateo, demanda semanal, rutas sugeridas y caravanas |
+| Mapa | Pergamino con costas, símbolos, rosa de los vientos, niebla en lo no explorado y acercamiento |
 
 ## Interfaz
 
@@ -44,7 +47,6 @@ de vez en cuando desde **Héroe → Partida**. Si ya tenías una partida de prue
 
 - Sin ilustraciones de personajes (a propósito, §25) ni sonido.
 - La gente conversa con frases escritas, no con diálogo libre.
-- No hay tutorial guiado, solo la nota de primeros pasos.
 - Los mockups de interfaz del documento (§30) no se han comparado con este diseño.
 - El tramo alto (rangos A a SS, coronas y reinos) está probado por simulación, no jugado a mano; su ritmo y su economía pueden pedir ajustes.
 
@@ -52,16 +54,29 @@ de vez en cuando desde **Héroe → Partida**. Si ya tenías una partida de prue
 
 | Tema | Valor actual |
 |---|---|
+| Nombres | Tabla de la auditoría aplicada (Kordal, Velmir, Vorgath…); las Islas Libres son el reino de Veylar |
 | Calendario | Año de 120 días; se empieza el 1 de Primavera de 847 |
-| Rangos | Piden reputación y nivel: E3, D6, C10, B17, A26, S36, SS50 |
-| Nivel | Máximo 100; del 90 al 100 cuesta casi lo mismo que del 0 al 50 (§6) |
-| Daño | Atributos +6 % por punto; armadura `armadura / (armadura + 30)` |
-| Cansancio | Desde 70 peleas un 8 % peor; desde 90, un 20 % |
-| Edad inicial | De 16 a 40; muerte por vejez según raza |
-| Especializaciones | Una rama al 10, otra al 25, maestría al 40 |
+| Rangos | Reputación y nivel: E 50/3, D 180/6, C 450/10, B 1500/17, A 3500/26, S 7000/36, SS 12000/50 |
+| Experiencia | 100 × nivel hasta el 20, luego 150 × nivel; máximo 100 |
+| Atributos | Desde 20, cada punto cuesta 2; la fuerza suma 2 % de daño físico a todos; la resistencia, 0,5 de armadura |
+| Especializaciones | Una rama al 10, otra al 25; al 40, maestría sobre una o la tercera rama |
+| Muerte | Real, salvo la primera emboscada de cada zona, las pruebas, los duelos y el primer día. En el camino, huir siempre funciona |
+| Mazmorras | Una mazmorra ya vaciada da el 20 % del oro |
+| Viaje rápido | A una ciudad conocida, un día menos |
+| Moneda | Todo se calcula en cobres y se muestra como coronas, lunas y cobres |
+| Cristales | Solo los vende el carromato en Qazhar y Veylmar |
+| Retratos | No hay: escudo y texto para generar la imagen (§25) |
 | Devorador | Gran poder a cambio de cordura; a cero se pierde el personaje |
-| Sin conexión | 1 día de juego por cada 2 horas fuera, máximo 14 |
+| Sin conexión | 1 día por cada 2 horas fuera (máximo 14); tus oficios siguen dando algo |
 | Fundar un reino | Duque, 3 tierras, 40 coronas, ejército de 80 o clan fuerte, y reconocimiento |
+
+## De la auditoría, sin aplicar o aplicado de otra forma
+
+- Mapa dibujado en SVG propio; no se usaron Azgaar, Inkarnate ni Leaflet para no depender de descargas.
+- Los clientes del mercado compran, pero no traen objetos propios ni hay subastas; los precios entre ciudades oscilan solos.
+- Sin secretos por personaje ni medición de uso del tutorial.
+- Sin protección contra mala suerte en combate (M27) y sin kraken adulto aparte del Leviatán.
+- Varias funciones se siguen ampliando por orden de carga (M25) y la pantalla se redibuja entera (B3).
 
 ## Estructura y pruebas
 

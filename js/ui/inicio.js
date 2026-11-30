@@ -23,7 +23,7 @@
     empezado: false, paso: 0, razas: ['humano'], mixta: false, ciudad: 'Aldenmar', origen: 'herrero', clase: 'guerrero', oficios: [],
     nombre: '', apellido: '', genero: 'hombre', edad: 18, estacion: 0, diaCumple: 15,
     rostro: Object.fromEntries(Object.entries(ROSTRO).map(([k, [, v]]) => [k, v[1]])), detalle: '',
-    blason: { forma: 'clasico', c1: 'gules', c2: 'sable', division: 'cortado', figura: 'espada', cf: 'oro' },
+    blason: { forma: 'clasico', c1: 'gules', c2: 'sable', division: 'cortado', figura: 'espada', cf: 'oro' }, guia: true,
     puntos: { fuerza: 1, agilidad: 1, inteligencia: 1, resistencia: 1, carisma: 1, suerte: 1 },
   });
   let b = nuevo();
@@ -95,7 +95,7 @@
           `<button type="button" class="color" style="background:${color}" data-accion="blason" data-valor="${k}|${id}" aria-pressed="${b.blason[k] === id}" aria-label="${t}: ${n}" title="${n}"></button>`).join('')}</div>`).join('')}
         <h4>Figura</h4><div class="muestras">${Object.entries(R.figuras).map(([k, [t]]) => muestra('figura', k, t)).join('')}</div></div></div>` }),
     () => ({ titulo: 'Tus atributos', texto: `Reparte los puntos: entre ${P.MIN} y ${P.MAX} cada uno. Raza, clase y origen se suman después.`, html: `
-      <p>Quedan <strong>${libres()}</strong> puntos.</p>
+      <p>Son ${P.PUNTOS} puntos: 6 ya están puestos (uno en cada atributo). Te ${libres() === 1 ? 'queda' : 'quedan'} <strong>${libres()}</strong> por repartir.</p>
       <div class="fila"><button type="button" data-accion="sugerirPuntos">${ico('estrella')}Repartir según mi clase</button></div>
       <table class="stats"><thead><tr><th>Atributo</th><th>Tus puntos</th><th>Total</th></tr></thead><tbody>${D.stats.map(([id, nombre, ayuda]) => {
         const total = P.statsIniciales(b.puntos, b.razas, b.clase, b.origen)[id];
@@ -111,6 +111,7 @@
         <p><strong>${esc(b.nombre || '—')} ${esc(b.apellido)}</strong>, ${P.nombreRaza(b.razas).toLowerCase()} de ${b.edad} años, ${D.clases[b.clase].nombre.toLowerCase()} de vocación y ${D.oficios.length && b.oficios.length ? b.oficios.join(' y ').toLowerCase() : '—'} de oficio.</p>
         <p>${D.origenes[b.origen].nombre} en ${esc(b.ciudad)}, reino de ${c.reino}. ${esc(apariencia())}.</p>
         <p>Corre el año ${J.fecha(U.estado.mundo.dia).anio} tras la Caída. ${cielo ? `${cielo.a} y ${cielo.b} están en guerra.` : 'Los reinos contienen el aliento.'}</p></div>
+        <label class="casilla"><input type="checkbox" data-cambio="guia" ${b.guia ? 'checked' : ''}> Jugar el primer día guiado por un mentor</label>
         ${lista.length ? `<p class="alerta">${lista.join(' ')}</p>` : '<p class="alerta">La muerte es definitiva. El mundo seguirá sin ti.</p>'}` };
     },
   ];
@@ -178,11 +179,13 @@
     else b.oficios = [...b.oficios, v].slice(-2);
   };
   act.genero = (v) => { b.genero = v; };
+  act.guia = (v, el) => { b.guia = el.checked; };
   act.diaCumple = (v, el) => { b.diaCumple = Number(el.value); };
   act.estacion = (v, el) => { b.estacion = Number(el.value); };
   act.sugerirNombre = () => {
-    b.nombre = azar(D.nombres[b.razas[0]]);
-    b.apellido = azar(A.vida.apellidos);
+    const n = A.bautizar(D.ciudades[b.ciudad].reino, Math.random, D.nombres[b.razas[0]]);
+    b.nombre = n.nombre;
+    b.apellido = n.apellido;
   };
   act.rostro = (v) => { const [k, x] = v.split('|'); b.rostro[k] = x; };
   act.blason = (v) => { const [k, x] = v.split('|'); b.blason = { ...b.blason, [k]: x }; };
@@ -216,11 +219,15 @@
     J.nacer(U.estado, {
       ...b, apariencia: apariencia(), cumple: b.estacion * 30 + b.diaCumple, rasgosFisicos: { ...b.rostro }, blason: { ...b.blason },
     });
+    const conGuia = b.guia;
+    if (conGuia) A.guia.empezar(U.estado);
     b = nuevo();
     U.vista = 'ciudad';
     await U.guardar();
     U.dibujar();
     window.scrollTo(0, 0);
+    // Con guía no hay discursos: se empieza jugando.
+    if (conGuia) return 'sin-dibujar';
     const s = U.estado;
     const p = s.personaje;
     const yo = s.mundo.personas[p.personaId];

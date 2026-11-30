@@ -28,10 +28,11 @@
 
   const nodo = (id, oficio, herramienta, nivel, nombre, texto, xp, botin, emboscada = 0, enemigos = [], peligro = 1) => D.nodos.push({ id, oficio, herramienta, nivel, nombre, texto, xp, botin, emboscada, enemigos, peligro });
   nodo('arboleda', 'Carpintero', 'hacha', 0, 'Arboleda del molino', 'Árboles con dueño paciente.', 8, [['madera', 2, 4, 100]]);
-  nodo('bosque_viejo', 'Carpintero', 'hacha', 2, 'Bosque viejo', 'Los árboles miran.', 24, [['madera', 2, 4, 100], ['madera_noble', 1, 3, 100]], 35, [['treant'], ['lobo', 'lobo']], 1.3);
+  nodo('bosque_viejo', 'Carpintero', 'hacha', 2, 'Bosque viejo', 'Los árboles miran.', 24, [['madera', 2, 4, 100], ['madera_noble', 1, 3, 100]], 25, [['treant'], ['lobo', 'lobo']], 1.2);
   nodo('ribera', 'Cocinero', 'cana', 0, 'La ribera', 'Paciencia y barro.', 8, [['pescado', 2, 4, 100], ['hierba', 1, 1, 40]]);
   nodo('cotos', 'Peletero', 'cuchillo', 0, 'Cotos de caza', 'Piezas pequeñas, sin riesgo.', 8, [['piel', 1, 2, 100], ['carne', 1, 3, 100]]);
-  nodo('monte', 'Peletero', 'cuchillo', 2, 'Monte cerrado', 'Mejores piezas, mayores dientes.', 24, [['piel', 3, 5, 100], ['carne', 2, 4, 100], ['colmillo', 1, 2, 60]], 40, [['oso'], ['alfa']], 1.3);
+  nodo('monte', 'Peletero', 'cuchillo', 2, 'Monte cerrado', 'Mejores piezas, mayores dientes.', 24, [['piel', 3, 5, 100], ['carne', 2, 4, 100], ['colmillo', 1, 2, 60]], 25, [['oso'], ['alfa']], 1.2);
+  D.nodos.push({ id: 'regateo', oficio: 'Mercader', herramienta: null, nivel: 0, nombre: 'Regateo en la plaza', texto: 'Comprar barato a quien tiene prisa y vender caro a quien tiene ganas.', xp: 14, monedas: 18, botin: [], emboscada: 0, enemigos: [], peligro: 1 });
   nodo('lineas', 'Encantador', 'diapason', 0, 'Líneas de maná', 'Escuchar hasta que la piedra responda.', 14, [['cristal', 1, 1, 30]], 10, [['esqueleto']], 1.2);
   ['minas', 'galeria'].forEach((id) => D.nodos.find((n) => n.id === id).botin.push(['gema', 1, 2, 35]));
 
@@ -70,45 +71,45 @@
   const fin = (texto, resultado, efecto) => ({ texto, resultado, efecto });
   const arco = (id, tipo, rango, titulo, pasos, finales, secreto = false) => ({ id, tipo, rango, titulo, pasos, finales, secreto });
   D.arcos = [
-    arco('sucesion', 'Realeza', 'C', 'La guerra de sucesión', [h('Aldenmar', 'Dos pretendientes quieren tu espada.'), c('Valdor', 'Los hombres de un pretendiente emboscan al otro.', 'mercenario', 'mercenario'), c('Aldenmar', 'El campeón rival te espera.', 'capitan')],
+    arco('sucesion', 'Realeza', 'C', 'La guerra de sucesión', [h('Aldenmar', 'Dos pretendientes quieren tu espada.'), c('Velmir', 'Los hombres de un pretendiente emboscan al otro.', 'mercenario', 'mercenario'), c('Aldenmar', 'El campeón rival te espera.', 'capitan')],
       [fin('Apoyar a la regente', 'La regente conserva el trono.', { fama: 80, favor: 3 }), fin('Apoyar al pretendiente', 'El pretendiente te paga en oro.', { cobre: 8000, fama: -20 })]),
-    arco('heredero', 'Realeza', 'D', 'El herrero sin nombre', [h('Valle del Yunque', 'Un aprendiz tiene una marca real.'), e('Valle del Yunque', 'Necesita pruebas: lingotes para reforjar un sello.', { lingote_hierro: 5 }), c('Valdor', 'Alguien quiere que no llegue.', 'bandido', 'desertor')],
+    arco('heredero', 'Realeza', 'D', 'El herrero sin nombre', [h('Thrakmor', 'Un aprendiz tiene una marca real.'), e('Thrakmor', 'Necesita pruebas: lingotes para reforjar un sello.', { lingote_hierro: 5 }), c('Velmir', 'Alguien quiere que no llegue.', 'bandido', 'desertor')],
       [fin('Revelar su sangre', 'Vuelve a la corte y no te olvida.', { fama: 60, favor: 2 }), fin('Dejarlo ser herrero', 'Te forja algo en gratitud.', { objeto: 'cristal', cobre: 1500 })]),
-    arco('cambiaformas', 'Realeza', 'A', 'Los hilos del dragón', [h('Aldenmar', 'Dos reinos se preparan para la guerra.'), c('Fortaleza Negra', 'El consejero huye hacia el norte.', 'campeon_negro'), c('Pico de Hierro', 'Muestra su verdadera forma.', 'dragon_joven')],
-      [fin('Desenmascararlo ante los reyes', 'La guerra se detiene.', { fama: 200, favor: 4 }), fin('Cobrar por tu silencio', 'Te llenan las alforjas.', { cobre: 40000, fama: -40 })]),
-    arco('pozo', 'Ciudad', 'E', 'El pozo seco', [h('Puente Viejo', 'El pozo se secó y se oyen ruidos abajo.'), c('Puente Viejo', 'Bajas con una antorcha.', 'rata', 'rata', 'arana')],
+    arco('cambiaformas', 'Realeza', 'A', 'Los hilos del dragón', [h('Aldenmar', 'Dos reinos se preparan para la guerra.'), c('Drakmor', 'El consejero huye hacia el norte.', 'campeon_negro'), c('Durghal', 'Muestra su verdadera forma.', 'dragon_joven')],
+      [fin('Desenmascararlo ante los reyes', 'La guerra se detiene.', { fama: 200, favor: 4 }), fin('Cobrar por tu silencio', 'Te llenan las alforjas.', { cobre: 25000, fama: -40 })]),
+    arco('pozo', 'Ciudad', 'E', 'El pozo seco', [h('Kordal', 'El pozo se secó y se oyen ruidos abajo.'), c('Kordal', 'Bajas con una antorcha.', 'rata', 'rata', 'arana')],
       [fin('Sellar el nido', 'El agua vuelve.', { fama: 35, cobre: 300 }), fin('Vender la seda', 'Un negocio discreto.', { cobre: 900, fama: -10 })]),
-    arco('boda', 'Ciudad', 'D', 'La novia desaparecida', [h('Valdor', 'La hija del noble no llegó al altar.'), c('Puente Viejo', 'La pista lleva a unos salteadores.', 'bandido', 'raterillo'), h('Puente Viejo', 'La encuentras: huyó por voluntad propia.')],
+    arco('boda', 'Ciudad', 'D', 'La novia desaparecida', [h('Velmir', 'La hija del noble no llegó al altar.'), c('Kordal', 'La pista lleva a unos salteadores.', 'bandido', 'raterillo'), h('Kordal', 'La encuentras: huyó por voluntad propia.')],
       [fin('Llevarla de vuelta', 'Su padre paga.', { cobre: 3000, fama: -10 }), fin('Guardar el secreto', 'Ella no lo olvidará.', { fama: 50 })]),
-    arco('secta', 'Ciudad', 'E', 'La secta de las monedas', [h('Molino Viejo', 'Un profeta promete diez monedas por una.'), h('Mirell', 'Sus cuentas no cuadran.'), c('Molino Viejo', 'Sus guardias no quieren preguntas.', 'recluta')],
+    arco('secta', 'Ciudad', 'E', 'La secta de las monedas', [h('Senvik', 'Un profeta promete diez monedas por una.'), h('Mirell', 'Sus cuentas no cuadran.'), c('Senvik', 'Sus guardias no quieren preguntas.', 'recluta')],
       [fin('Devolver el dinero al pueblo', 'Te lo agradecen años.', { fama: 60 }), fin('Quedarte la caja', 'Nadie sabe nada.', { cobre: 2500 })]),
-    arco('doncellas', 'Bosque', 'B', 'La bruja de los pájaros', [h('Sylvanna', 'Faltan muchachas y sobran pájaros.'), c('Claro del Alba', 'El bosque se cierra.', 'treant'), c('Torre del Búho', 'La bruja en su torre.', 'bruja')],
+    arco('doncellas', 'Bosque', 'B', 'La bruja de los pájaros', [h('Sylvanna', 'Faltan muchachas y sobran pájaros.'), c('Aelwen', 'El bosque se cierra.', 'treant'), c('Ulweth', 'La bruja en su torre.', 'bruja')],
       [fin('Romper el hechizo', 'Vuelven a casa.', { fama: 120, rep: 150 }), fin('Aprender su arte', 'El saber tiene precio.', { objeto: 'cristal', xp: 800 })]),
-    arco('lenadores', 'Bosque', 'D', 'Hachas y raíces', [h('Claro del Alba', 'Los druidas piden ayuda.'), h('Valle del Yunque', 'Los leñadores tienen hambre.'), c('Claro del Alba', 'La tregua se rompe.', 'lenador', 'lenador', 'lenador')],
+    arco('lenadores', 'Bosque', 'D', 'Hachas y raíces', [h('Aelwen', 'Los druidas piden ayuda.'), h('Thrakmor', 'Los leñadores tienen hambre.'), c('Aelwen', 'La tregua se rompe.', 'lenador', 'lenador', 'lenador')],
       [fin('Defender el bosque', 'Sylvanna te nombra amigo.', { fama: 70 }), fin('Abrir el camino a los leñadores', 'La madera paga.', { cobre: 4000, fama: -25 })]),
-    arco('ciervo', 'Bosque', 'C', 'El ciervo blanco', [h('Sylvanna', 'El ciervo blanco aparece cuando va a morir un rey.'), c('Claro del Alba', 'Cazadores furtivos lo siguen.', 'bandido', 'bandido'), h('Aldenmar', 'Llevas el aviso a la corte.')],
+    arco('ciervo', 'Bosque', 'C', 'El ciervo blanco', [h('Sylvanna', 'El ciervo blanco aparece cuando va a morir un rey.'), c('Aelwen', 'Cazadores furtivos lo siguen.', 'bandido', 'bandido'), h('Aldenmar', 'Llevas el aviso a la corte.')],
       [fin('Advertir a la regente', 'Un atentado fracasa.', { favor: 3, fama: 40 }), fin('Vender la noticia', 'El mercado negro paga.', { cobre: 5000 })]),
-    arco('naufragio', 'Mar', 'D', 'El cargamento sin dueño', [h('Puerto Libre', 'Un hombre no puede reclamar su propio barco.'), c('Roca del Pirata', 'Otros bucean tras lo mismo.', 'bucanero'), h('Puerto Libre', 'Abres la bodega.')],
+    arco('naufragio', 'Mar', 'D', 'El cargamento sin dueño', [h('Veylmar', 'Un hombre no puede reclamar su propio barco.'), c('Veylkar', 'Otros bucean tras lo mismo.', 'bucanero'), h('Veylmar', 'Abres la bodega.')],
       [fin('Entregárselo', 'Cumple su palabra.', { fama: 40, cobre: 2000 }), fin('Repartirlo con la tripulación', 'Los piratas brindan por ti.', { cobre: 6000, fama: -15 })]),
-    arco('reina_pirata', 'Mar', 'B', 'La corona de sal', [h('Isla del Ron', 'Hay un motín contra la Reina Pirata.'), c('Roca del Pirata', 'Los amotinados.', 'bucanero', 'bucanero'), c('Puerto Libre', 'El cabecilla te reta.', 'capitan_ahogado')],
+    arco('reina_pirata', 'Mar', 'B', 'La corona de sal', [h('Bramara', 'Hay un motín contra la Reina Pirata.'), c('Veylkar', 'Los amotinados.', 'bucanero', 'bucanero'), c('Veylmar', 'El cabecilla te reta.', 'capitan_ahogado')],
       [fin('Sostener a la reina', 'Te debe una.', { fama: 120, favor: 3 }), fin('Coronar al motín', 'Oro recién robado.', { cobre: 20000 })]),
-    arco('kraken', 'Mar', 'S', 'El que vuelve cada año', [h('Puerto Helado', 'Los balleneros cuentan sus muertos.'), e('Puerto Helado', 'Piden material para arpones.', { lingote_plata: 10 }), c('Puerto Libre', 'Sale del agua.', 'kraken_joven')],
-      [fin('Matarlo', 'Las rutas quedan libres.', { fama: 250, rep: 600 }), fin('Alimentarlo con barcos rivales', 'Un pacto innombrable.', { cobre: 80000, fama: -60 })]),
-    arco('ciudadela', 'Mazmorra', 'A', 'La ciudadela sellada', [h('Forja Alta', 'Los ancianos prohíben abrirla.'), e('Forja Alta', 'La puerta pide una ofrenda.', { lingote_plata: 8, gema: 3 }), c('Pico de Hierro', 'El primer guardián.', 'golem_hierro', 'golem_hierro')],
+    arco('kraken', 'Mar', 'S', 'El que vuelve cada año', [h('Isenvar', 'Los balleneros cuentan sus muertos.'), e('Isenvar', 'Piden material para arpones.', { lingote_plata: 10 }), c('Veylmar', 'Sale del agua.', 'kraken_joven')],
+      [fin('Matarlo', 'Las rutas quedan libres.', { fama: 250, rep: 600 }), fin('Alimentarlo con barcos rivales', 'Un pacto innombrable.', { cobre: 30000, fama: -60 })]),
+    arco('ciudadela', 'Mazmorra', 'A', 'La ciudadela sellada', [h('Vorgath', 'Los ancianos prohíben abrirla.'), e('Vorgath', 'La puerta pide una ofrenda.', { lingote_plata: 8, gema: 3 }), c('Durghal', 'El primer guardián.', 'golem_hierro', 'golem_hierro')],
       [fin('Devolver los nombres a los Ancestros', 'Los enanos te honran.', { fama: 180, rep: 300 }), fin('Saquear las cámaras', 'Oro antiguo.', { cobre: 35000, fama: -50 })]),
-    arco('migracion', 'Bestias', 'C', 'La marcha del norte', [h('Paso del Lobo', 'Las manadas bajan antes de tiempo.'), c('Paso del Lobo', 'Contienes la avanzada.', 'lobo_hielo', 'lobo_hielo'), c('Caldris', 'Algo las empuja.', 'draugr', 'draugr')],
+    arco('migracion', 'Bestias', 'C', 'La marcha del norte', [h('Ulvargard', 'Las manadas bajan antes de tiempo.'), c('Ulvargard', 'Contienes la avanzada.', 'lobo_hielo', 'lobo_hielo'), c('Caldris', 'Algo las empuja.', 'draugr', 'draugr')],
       [fin('Levantar las defensas', 'Caldris resiste.', { fama: 90, rep: 150 }), fin('Cazar para vender pieles', 'Un gran invierno para tu bolsa.', { cobre: 7000 })]),
-    arco('lobo_blanco', 'Bestias', 'D', 'El lobo que caza cazadores', [h('Caldris', 'Tres cazadores no volvieron.'), c('Paso del Lobo', 'Te está siguiendo.', 'lobo_hielo')],
+    arco('lobo_blanco', 'Bestias', 'D', 'El lobo que caza cazadores', [h('Caldris', 'Tres cazadores no volvieron.'), c('Ulvargard', 'Te está siguiendo.', 'lobo_hielo')],
       [fin('Matarlo', 'La aldea respira.', { cobre: 2500, fama: 30 }), fin('Dejarlo marchar', 'Solo defendía su camada.', { xp: 600, fama: 10 })]),
-    arco('princesa', 'Bestias', 'A', 'La última hechicera', [h('Aldenmar', 'Un dragón se llevó a la princesa.'), c('Pico de Hierro', 'Su nido está en la cumbre.', 'dragon_joven'), h('Pico de Hierro', 'Ella no quiere ser rescatada.')],
+    arco('princesa', 'Bestias', 'A', 'La última hechicera', [h('Aldenmar', 'Un dragón se llevó a la princesa.'), c('Durghal', 'Su nido está en la cumbre.', 'dragon_joven'), h('Durghal', 'Ella no quiere ser rescatada.')],
       [fin('Llevarla a la corte', 'La corona paga.', { cobre: 25000, favor: 4 }), fin('Ayudarla a desaparecer', 'Te enseña algo que nadie sabe.', { xp: 3000, objeto: 'cristal' })]),
-    arco('ninos', 'Misterio', 'C', 'Los niños de la chispa', [h('Torre del Búho', 'Nacen niños con magia.'), h('Mirell', 'Todos bebieron del mismo río.'), c('Campo de Sangre', 'La fuente está donde cayó Aldor.', 'draugr', 'esqueleto')],
+    arco('ninos', 'Misterio', 'C', 'Los niños de la chispa', [h('Ulweth', 'Nacen niños con magia.'), h('Mirell', 'Todos bebieron del mismo río.'), c('Vharak', 'La fuente está donde cayó Aldor.', 'draugr', 'esqueleto')],
       [fin('Entregarlos al gremio de magos', 'Estarán vigilados.', { fama: 40, cobre: 3000 }), fin('Protegerlos', 'Sus familias no olvidan.', { fama: 100 })]),
-    arco('ojos', 'Misterio', 'B', 'Ojos azules', [h('Qazhar', 'Desaparece gente de ojos azules.'), c('Puerto de las Especias', 'Los tratantes.', 'asesino', 'asesino'), c('Dunas Rojas', 'Quien los compra.', 'basilisco')],
+    arco('ojos', 'Misterio', 'B', 'Ojos azules', [h('Qazhar', 'Desaparece gente de ojos azules.'), c('Zafhar', 'Los tratantes.', 'asesino', 'asesino'), c('Shadur', 'Quien los compra.', 'basilisco')],
       [fin('Liberar a todos', 'La sultana toma nota.', { fama: 150, favor: 2 }), fin('Aceptar el soborno', 'Mucho dinero, malos sueños.', { cobre: 18000, fama: -50 })], true),
-    arco('cartas', 'Misterio', 'D', 'Cartas vacías', [h('Aldenmar', 'Llegan cartas con sello real sin una letra.'), e('Torre del Búho', 'Un erudito necesita flores de luna para revelar la tinta.', { flor_luna: 4 }), h('Aldenmar', 'Es una lista de nombres.')],
+    arco('cartas', 'Misterio', 'D', 'Cartas vacías', [h('Aldenmar', 'Llegan cartas con sello real sin una letra.'), e('Ulweth', 'Un erudito necesita flores de luna para revelar la tinta.', { flor_luna: 4 }), h('Aldenmar', 'Es una lista de nombres.')],
       [fin('Avisar a los nombrados', 'Salvas vidas.', { fama: 80 }), fin('Venderla', 'Alguien pagará.', { cobre: 6000, fama: -30 })], true),
-    arco('colmillo', 'Mazmorra', 'S', 'El camino al Rey Durmiente', [h('Campo de Sangre', 'Un monje guarda el último testimonio.'), c('Torre del Búho', 'El Culto del Silencio te pone a prueba.', 'campeon_negro'), c('Forja Alta', 'El guardián de la tumba.', 'revenant')],
+    arco('colmillo', 'Mazmorra', 'S', 'El camino al Rey Durmiente', [h('Vharak', 'Un monje guarda el último testimonio.'), c('Ulweth', 'El Culto del Silencio te pone a prueba.', 'campeon_negro'), c('Vorgath', 'El guardián de la tumba.', 'revenant')],
       [fin('Dejar dormir a Aldor', 'El Silencio escribe tu nombre.', { fama: 300, rep: 800 }), fin('Reclamar su legado', 'El imperio recuerda.', { favor: 8, cordura: -20 })], true),
   ];
 

@@ -118,7 +118,7 @@
     huerfano: { nombre: 'Crianza en el gremio', texto: 'Sin padres, creciste en el gremio. Ya te conocen en el tablón.', cobre: 25, rep: 25 },
     noble: { nombre: 'Nobleza caída', texto: 'Te queda un apellido, unas monedas y buenos modales.', cobre: 320, mods: { carisma: 1 } },
     mercader: { nombre: 'Familia mercader', texto: 'Sabes lo que vale cada cosa y llevas provisiones.', cobre: 200, pociones: 3 },
-    esclavo: { nombre: 'Cadenas rotas', texto: 'No tienes casi nada, salvo un cuerpo que lo aguanta todo.', cobre: 8, mods: { resistencia: 2 } },
+    esclavo: { nombre: 'Cadenas rotas', texto: 'No tienes casi nada, salvo un cuerpo que lo aguanta todo.', cobre: 20, mods: { resistencia: 2 } },
     cazadores: { nombre: 'Familia cazadora', texto: 'Aprendiste a leer huellas antes que letras.', cobre: 70, pociones: 1, mods: { suerte: 1 } },
   };
 
@@ -128,15 +128,14 @@
   ];
 
   A.datos.reinos = [
-    ['Aldenmar', ['Aldenmar', 'Valdor', 'Puente Viejo']],
-    ['Dunharrow', ['Forja Alta', 'Pico de Hierro', 'Valle del Yunque']],
-    ['Sylvanna', ['Sylvanna', 'Claro del Alba', 'Torre del Búho']],
-    ['Qazhar', ['Qazhar', 'Puerto de las Especias', 'Dunas Rojas']],
-    ['Varkhan', ['Varkhan', 'Fortaleza Negra', 'Campo de Sangre']],
-    ['Islas Libres', ['Puerto Libre', 'Isla del Ron', 'Roca del Pirata']],
-    ['Caldris', ['Caldris', 'Puerto Helado', 'Paso del Lobo']],
-    ['Mirell', ['Mirell', 'Puerto de los Lagos', 'Molino Viejo']],
-    ['Kharos', ['Kharos', 'Campamento del Viento', 'Paso de las Manadas']],
+    ['Aldenmar', ['Aldenmar', 'Velmir', 'Kordal']],
+    ['Dunharrow', ['Vorgath', 'Durghal', 'Thrakmor']],
+    ['Sylvanna', ['Sylvanna', 'Aelwen', 'Ulweth']],
+    ['Qazhar', ['Qazhar', 'Zafhar', 'Shadur']],
+    ['Varkhan', ['Varkhan', 'Drakmor', 'Vharak']],
+    ['Veylar', ['Veylmar', 'Bramara', 'Veylkar']],
+    ['Caldris', ['Caldris', 'Isenvar', 'Ulvargard']],
+    ['Mirell', ['Mirell', 'Llymar', 'Senvik']],
+    ['Kharos', ['Kharos', 'Veykhar', 'Tharuk']],
   ];
-  A.datos.ciudadesAbiertas = ['Aldenmar'];
 })();

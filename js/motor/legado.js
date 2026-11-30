@@ -79,7 +79,7 @@
     const aqui = () => Object.values(s.mundo.personas).filter((x) => !x.muerto && !x.jugador && x.ciudad === c && L.edad(s, x) >= L.MAYORIA);
     for (let n = aqui().filter((x) => !x.realeza).length; n < 6; n += 1) azar(s, c, rng);
     if (D.capitales.includes(c) && !aqui().some((x) => x.realeza)) {
-      const titulo = c === 'Puerto Libre' ? 'Heredero pirata' : 'Heredero de la corona';
+      const titulo = c === 'Veylmar' ? 'Heredero pirata' : 'Heredero de la corona';
       azar(s, c, rng, { realeza: true, caracter: 'orgulloso', apellido: `de ${D.ciudades[c].reino}`, titulo, nacido: s.mundo.dia - (18 + Math.floor(rng() * 8)) * ANIO });
     }
     return aqui();
@@ -93,10 +93,10 @@
     const p = s.personaje;
     const x = L.persona(s, id);
     const t = L.TRATOS[trato];
-    if (!x || x.muerto || x.ciudad !== p.ciudad || !t || !L.puedeTratar(s, id)) return 0;
+    if (!x || x.muerto || x.ciudad !== p.ciudad || !t || !L.puedeTratar(s, id)) return null;
     const actual = p.afinidad[id] || 0;
-    if (p.cobre < t.costo || actual < t.minimo) return 0;
-    if (x.realeza && p.estatus < 6) return 0;
+    if (p.cobre < t.costo || actual < t.minimo) return null;
+    if (x.realeza && p.estatus < 6) return null;
     p.cobre -= t.costo;
     p.visto[id] = s.mundo.dia;
     const sube = Math.max(1, Math.round(t.base * (0.7 + p.stats.carisma * 0.03 + rng() * 0.4)));
@@ -310,6 +310,7 @@
 
   // ───── Tierras y ejército ─────
   L.costoTierra = (p) => 15000 * (p.tierras.length + 1);
+  L.renta = (p, t) => 110 * (t.mejora + 1) * (P.bonos(p).cosecha > 0 ? 2 : 1);
   L.comprarTierra = function (s) {
     const p = s.personaje;
     if (p.estatus < 4 || p.tierras.some((t) => t.ciudad === p.ciudad) || p.cobre < L.costoTierra(p)) return false;
@@ -539,7 +540,9 @@
       p.embarazo.dias -= 1;
       if (p.embarazo.dias <= 0) nacerHijo(s, rng);
     }
-    p.tierras.forEach((t) => { p.cobre += 110 * (t.mejora + 1); });
+    p.tierras.forEach((t) => { p.cobre += L.renta(p, t); });
+    // A12: comer cuesta. Nadie se queda en números rojos por ello.
+    if (!ausente) p.cobre -= Math.min(p.cobre, 5);
     p.cobre -= Math.min(p.cobre, p.ejercito * 2);
     if (p.ejercito && p.cobre === 0) p.ejercito = Math.max(0, p.ejercito - 5);
     p.companeros = p.companeros.filter((c) => {
@@ -556,7 +559,7 @@
     });
     actualizarCompaneros(s);
     const yo = m.personas[p.personaId];
-    if (!ausente && yo && L.edad(s, yo) > L.esperanza(p.razas) && rng() < 0.005) p.sentencia = 'murió de viejo, mientras dormía';
+    if (yo && L.edad(s, yo) > L.esperanza(p.razas) && rng() < 0.005) p.sentencia = ausente ? 'murió de vejez durante tu ausencia' : 'murió de viejo, mientras dormía';
   });
 
   function morirNPC(s, x, causa) {

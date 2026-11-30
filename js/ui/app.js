@@ -7,7 +7,10 @@
   let antes = null;
 
   U.dibujar = function () {
-    if (U.estado.personaje) {
+    const guia = U.escenaDeGuia && U.escenaDeGuia();
+    if (guia) {
+      app.innerHTML = guia;
+    } else if (U.estado.personaje) {
       if (!U.paginas[U.vista]) U.vista = 'ciudad';
       const movil = U.menuMovil();
       const menu = app.querySelector('.menu');
@@ -15,6 +18,10 @@
       app.innerHTML = `<div class="marco">${U.menuLateral()}<div class="cuerpo">${U.cabecera()}<main class="pagina">${movil.sub}${U.contenido()}</main></div></div>${movil.barra}`;
       app.querySelector('.menu').scrollTop = scroll;
       if (U.vista === 'inventario') U.filtrar();
+      // En el teléfono, la sección actual queda a la vista en el segundo nivel.
+      const sub = app.querySelector('.submenu');
+      const actual = sub && sub.querySelector('[aria-current]');
+      if (actual) sub.scrollLeft = actual.offsetLeft - sub.offsetLeft - (sub.clientWidth - actual.clientWidth) / 2;
     } else if (U.vista === 'cronica') {
       app.innerHTML = `<main class="pagina"><div class="juego"><div class="ancho"><button type="button" data-accion="volver">Volver a la portada</button></div>${U.vistas.cronica()}</div></main>`;
     } else {
@@ -129,17 +136,44 @@
     if (ev.target.dataset.texto) U.escribir(ev.target.dataset.texto, ev.target.value);
   });
 
+  async function arrancar(estado) {
+    U.estado = estado;
+    A.vida.poblar(U.estado);
+    await U.guardar();
+    U.vista = 'ciudad';
+    U.dibujar();
+  }
+  U.acciones.recuperar = async () => { await arrancar(U.copia); return 'sin-dibujar'; };
+  U.acciones.empezarDeCero = async () => {
+    if (!(await U.confirmar('Empezar de cero', 'Se perderá la partida que no se pudo leer.', 'Borrar'))) return 'sin-dibujar';
+    await arrancar(J.nuevaPartida());
+    return 'sin-dibujar';
+  };
+  // Se guarda también al cerrar o esconder la pestaña.
+  const alSalir = () => { if (U.estado && J.validar(U.estado)) U.guardar(); };
+  window.addEventListener('pagehide', alSalir);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') alSalir(); });
+
   (async function iniciar() {
     let guardada = null;
+    let rota = false;
     try {
       guardada = await A.guardado.cargar();
     } catch (e) {
       console.error(e);
+      rota = true;
     }
     if (guardada) guardada = J.migrar(guardada);
-    if (guardada && !J.validar(guardada)) {
-      // No se pisa una partida que no se entiende.
-      app.innerHTML = '<main class="pagina"><section class="panel"><h2>No se pudo leer la partida guardada</h2><p>No se ha modificado nada. Importa una copia o abre el juego en el navegador donde la guardaste.</p></section></main>';
+    if (rota || (guardada && !J.validar(guardada))) {
+      // No se pisa una partida que no se entiende: se ofrece una salida.
+      const previa = A.guardado.copiaAnterior && J.migrar(JSON.parse(JSON.stringify(A.guardado.copiaAnterior)));
+      U.copia = previa && J.validar(previa) ? previa : null;
+      U.estado = null;
+      app.innerHTML = `<main class="pagina"><section class="panel"><h2>No se pudo leer la partida guardada</h2>
+        <p>No se ha modificado nada.</p><div class="fila">
+        ${U.copia ? '<button type="button" class="principal" data-accion="recuperar">Recuperar la copia anterior</button>' : ''}
+        <label class="boton">Importar una copia<input type="file" accept=".aldorath,.json" data-cambio="importar" hidden></label>
+        <button type="button" class="peligro" data-accion="empezarDeCero">Borrar y empezar de cero</button></div></section></main>`;
       return;
     }
     U.estado = guardada || J.nuevaPartida();

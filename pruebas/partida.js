@@ -113,6 +113,10 @@ function acciones(s) {
     () => L.tratar(s, g(), elegir(['charlar', 'regalar', 'cita']), rng), () => L.emparejar(s, g()), () => L.casar(s), () => L.buscarHijo(s, rng), () => L.reclutarCompanero(s, g()), () => L.comprarCasa(s), () => L.cofre(s, objeto(), rng() < 0.5),
     () => L.ascender(s), () => L.misionCorona(s, rng), () => L.asistirCorte(s, rng), () => L.comprarTierra(s), () => L.mejorarTierra(s, 0), () => L.reclutarSoldados(s), () => L.fundarReino(s, `Reino ${s.mundo.dia}`, '#abcdef'),
     () => L.accionReino(s, elegir(['impuestos', 'ley', 'tropas', 'aportar', 'retirar', 'embajada', 'boda', 'guerra']), elegir(['1', 'levas', 'Mirell']), rng),
+    () => A.tecnicas.estudiar(s, (A.tecnicas.maestrosAqui(p)[0] || {}).nombre, elegir(D.tecnicasNuevas).id, rng), () => A.tecnicas.equipar(p, elegir(A.tecnicas.conocidas(p)).id), () => A.tecnicas.leer(s, objeto()),
+    () => A.mercado.comprar(s, elegir(A.mercado.TIPOS).id, elegir(Object.keys(D.objetos))), () => A.mercado.vender(s, elegir(A.mercado.TIPOS).id, objeto(), elegir([0, 1, 2]), 3, rng), () => A.mercado.anotarPrecios(s), () => A.mercado.consejo(s),
+    () => A.mercado.aceptarCaravana(s, elegir(A.mercado.CARAVANAS).id), () => A.mercado.entregarCaravana(s), () => A.guia.empezar(s), () => A.guia.paso(s, elegir(['', 'gremio', 'mercado', 'poderoso', 'dardo']), rng), () => A.guia.saltar(s),
+    () => A.guia.diaTranquilo(s, g()), () => A.guia.profanar(s, elegir(D.diosesMayores).id), () => O.cambiar(p, p.oficios[0], elegir(D.oficios)),
     () => V.hablar(s, g(), elegir(['metas', 'rumores', 'consejo', 'acompanar']), rng), () => V.retar(s, g(), rng), () => V.nuevaCarta(s, rng),
     () => { const c = p.cartas[0]; if (!c) return null; const o = V.opciones(s, c).filter((q) => q.puede); return o.length && V.responder(s, c.id, elegir(o).id, rng); },
   ];

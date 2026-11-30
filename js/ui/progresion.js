@@ -15,15 +15,12 @@
       ${siguiente ? U.barra('xp', xp, siguiente.xp, `${xp} / ${siguiente.xp} para ${siguiente.nombre}`) : '<small>Nivel máximo.</small>'}</div>`;
   }
 
-  // Los oficios que aún no se pueden practicar se pueden cambiar sin perder nada.
   function cambioOficios(per) {
-    const dormidos = per.oficios.filter((o) => !D.oficiosActivos.includes(o));
-    if (!dormidos.length) return '';
-    const libres = D.oficiosActivos.filter((o) => !per.oficios.includes(o));
-    return `<section class="panel ancho"><h2>Oficios en espera</h2>
-      <p>Estos todavía no se pueden practicar. Puedes cambiarlos por uno disponible.</p>
-      ${dormidos.map((viejo) => `<div class="fila"><strong>${esc(viejo)}</strong> → ${libres.map((nuevo) =>
-        boton('cambiarOficio', `${esc(viejo)}|${nuevo}`, nuevo)).join('')}</div>`).join('')}</section>`;
+    if (!O.puedeCambiar(per)) return '';
+    const libres = D.oficios.filter((o) => !per.oficios.includes(o));
+    return `<section class="panel ancho"><details><summary>Cambiar de oficio (una sola vez, antes del nivel 5)</summary>
+      <p>Perderás lo practicado en el oficio que dejes.</p>
+      ${per.oficios.map((viejo) => `<div class="fila"><strong>${esc(viejo)}</strong> →<select data-cambio="cambiarOficio" data-valor="${esc(viejo)}" aria-label="Nuevo oficio en lugar de ${esc(viejo)}"><option value="">Elegir…</option>${libres.map((n) => `<option>${n}</option>`).join('')}</select></div>`).join('')}</details></section>`;
   }
 
   vistas.recolectar = () => {
@@ -113,7 +110,7 @@
         <p>${r.texto}</p><p class="datos">Técnica: ${r.habilidad.nombre} (${r.habilidad.mana} maná)<br>${bonos(r.bono)}</p>
         ${tiene && !puede ? '<small>Aprendida.</small>' : ''}
         ${puede && !etapa.falta.length ? U.peligro([etapa.maestro], 1).replace(/ · muerte [^<]+/, ' (no es a muerte)').replace(/Peligro \w+/, 'Prueba') : ''}
-        ${puede ? boton('prueba', r.id, etapa.indice === 2 ? 'Prueba de maestría' : 'Pasar la prueba', !etapa.falta.length, 'principal') : ''}</article>`;
+        ${puede ? boton('prueba', r.id, etapa.indice === 2 ? (tiene ? 'Prueba de maestría' : 'Abrir la tercera senda') : 'Pasar la prueba', !etapa.falta.length, 'principal') : ''}</article>`;
     };
     return `<section class="panel ancho"><h2>Especialización</h2>
       <p class="tenue">${etapa ? `${etapa.nombre}: ${etapa.falta.length ? `te falta ${etapa.falta.join(' y ')}.` : 'el maestro te espera. La prueba dura dos tramos y no es a muerte.'}` : 'Has completado tu camino.'}</p>
@@ -134,7 +131,7 @@
   }
 
   // ───── Inventario con búsqueda y filtros (§24) ─────
-  const clases = { arma: 'Armas', armadura: 'Armaduras', accesorio: 'Accesorios', consumible: 'Consumibles', material: 'Materiales', herramienta: 'Herramientas' };
+  const clases = { arma: 'Armas', armadura: 'Armaduras', accesorio: 'Accesorios', consumible: 'Consumibles', material: 'Materiales', herramienta: 'Herramientas', libro: 'Tratados' };
   const sinTildes = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
   function fila({ id, nombre, cantidad = 1, detalle, valor, controles = '' }) {
@@ -165,7 +162,7 @@
         return {
           id, nombre: o.nombre, cantidad: n, valor: P.precioVenta(per, id) * n,
           detalle: `${describir(o) || (herramienta ? 'Para recolectar' : 'Material')}${herramienta ? '' : ` · se vende a ${P.dinero(P.precioVenta(per, id))}`}`,
-          controles: herramienta ? '' : `${o.clase === 'accesorio' ? boton('accesorio', id, 'Equipar') : ''}${o.clase === 'consumible' ? boton('usar', id, 'Usar') : ''}${boton('venderUno', id, 'Vender 1')}${n > 1 ? boton('vender', id, 'Vender todo') : ''}`,
+          controles: herramienta ? '' : `${o.clase === 'libro' ? boton('leer', id, 'Estudiar') : ''}${o.clase === 'accesorio' ? boton('accesorio', id, 'Equipar') : ''}${o.clase === 'consumible' ? boton('usar', id, 'Usar') : ''}${boton('venderUno', id, 'Vender 1')}${n > 1 ? boton('vender', id, 'Vender todo') : ''}`,
         };
       }),
     ];
@@ -221,7 +218,11 @@
 
   // ───── Acciones ─────
   const cambiar = async (ok) => { if (ok !== false) await U.guardar(); };
-  act.cambiarOficio = (v) => cambiar(O.cambiar(p(), ...v.split('|')));
+  act.cambiarOficio = async (viejo, el) => {
+    const nuevo = el.value;
+    if (!nuevo || !(await U.confirmar('Cambiar de oficio', `Dejarás ${viejo} por ${nuevo}. No podrás volver a cambiar.`, 'Cambiar'))) return;
+    await cambiar(O.cambiar(p(), viejo, nuevo));
+  };
   act.entregar = (v) => cambiar(O.entregar(U.estado, v));
   act.repararPropio = () => cambiar(O.repararPropio(U.estado));
   act.reforjar = () => U.resolver(A.extras.reforjar(U.estado) ? 'Reforja hecha.' : null);
@@ -254,9 +255,12 @@
     const total = {};
     const notas = [];
     let n = 0;
-    for (; n < 5; n += 1) {
+    for (; n < 5 && U.estado.personaje; n += 1) {
       const informe = O.recolectar(U.estado, v);
       if (!informe) break;
+      if (informe.resultado === 'derrota') {
+        return U.guardar().then(() => U.mostrarPelea(informe));
+      }
       Object.entries(informe.recogido).forEach(([id, c]) => { total[id] = (total[id] || 0) + c; });
       notas.push(...informe.notas);
     }

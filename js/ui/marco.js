@@ -8,7 +8,7 @@
   // id: [nombre, icono, descripción, lugar con horario]
   U.paginas = {
     ciudad: ['Plaza', 'ciudad', 'El pulso de la ciudad.'], gente: ['Gente', 'gente', 'Quién anda por aquí y qué cuenta.'], cartas: ['Cartas', 'carta', 'Quien te conoce, te escribe.'],
-    mercado: ['Mercado', 'jarra', 'Equipo, pociones, herramientas y reparaciones.', 'mercado'], comercio: ['Comercio', 'balanza', 'Compra donde abunda, vende donde falta.', 'comercio'], templo: ['Templos', 'templo', 'Los dioses son reales, pero no regalan nada.', 'templo'],
+    mercado: ['Mercado', 'jarra', 'Equipo, pociones, herramientas y reparaciones.'], comercio: ['Comercio', 'balanza', 'Compra donde abunda, vende donde falta.', 'comercio'], templo: ['Templos', 'templo', 'Los dioses son reales, pero no regalan nada.', 'templo'],
     gremio: ['Gremio', 'pergamino', 'Contratos firmados con sello de cera.', 'gremio'], mazmorras: ['Mazmorras', 'puerta', 'Lo que Aldor dejó bajo tierra.'], arena: ['Arena y guerra', 'copa', 'Duelos, torneos, frentes y colosos.', 'arena'], historias: ['Historias', 'libro', 'Asuntos que puedes seguir o ignorar.'],
     recolectar: ['Recolectar', 'hoja', 'Lo que la tierra da a quien sabe pedirlo.'], taller: ['Taller', 'yunque', 'Tus manos, tus recetas.', 'taller'],
     familia: ['Familia', 'corazon', 'La sangre, la pareja y quienes te siguen.'], casa: ['Casa', 'casa', 'Un techo propio.'], clan: ['Clan', 'estandarte', 'Un juramento para toda la vida.'], corte: ['Corte', 'corona', 'Títulos, tierras y favores.', 'corte'], reino: ['Reino', 'escudo', 'Tu propia corona.'],
@@ -107,42 +107,17 @@
     if (horas) U.avisar(`Esperas ${horas} horas.`);
   };
 
-  // Mapa de Aldorath; se usa para viajar y para elegir dónde naces.
-  const colores = { Aldenmar: '#d4ad2e', Dunharrow: '#b5835a', Sylvanna: '#66a852', Mirell: '#54a9c2', Varkhan: '#c33d4b', Qazhar: '#e07f38', Kharos: '#b6a85c', Caldris: '#b4d0e2', 'Islas Libres': '#9877c0' };
-  U.colores = colores;
-  U.mapa = function (s, { accion, elegida, aqui, visitadas }) {
-    const colorDe = (c) => {
-      const dueño = W.dueño(s, c);
-      const propio = s.mundo.reinos.find((r) => r.nombre === dueño);
-      return propio ? propio.color : colores[dueño];
-    };
-    const puntos = Object.entries(D.ciudades).map(([n, c]) => {
-      const capital = D.capitales.includes(n);
-      return `<g class="marca-ciudad${n === elegida ? ' elegida' : ''}" data-accion="${accion}" data-valor="${esc(n)}" tabindex="0" role="button" aria-label="${esc(n)}, ${c.reino}${n === aqui ? ', estás aquí' : ''}">
-        <circle class="zona" cx="${c.x}" cy="${c.y}" r="18"/><circle cx="${c.x}" cy="${c.y}" r="${capital ? 9 : 6}" fill="${colorDe(n)}"/>
-        ${n === aqui ? `<circle class="halo" cx="${c.x}" cy="${c.y}" r="15"/>` : ''}<text x="${c.x}" y="${c.y - 13}">${esc(n)}${visitadas && !visitadas.includes(n) ? ' ?' : ''}</text></g>`;
-    }).join('');
-    const leyenda = [...Object.entries(colores), ...s.mundo.reinos.filter((r) => !r.caido).map((r) => [r.nombre, r.color])];
-    return `<div class="mapa"><svg viewBox="40 30 920 600" aria-label="Mapa de Aldorath">
-      <path class="tierra" d="M110 190C150 130 240 160 300 180s90 30 160 40 140 30 140 90c0 60-30 120-90 180-40 50-150 50-260 70-90-10-150-60-150-120 0-70-10-190 10-250Z"/>
-      <path class="tierra" d="M690 190c70-30 130-25 190 5s80 60 60 110-10 140-40 200c-50 40-150 50-220 20-30-60 20-120 50-190-30-50-50-110-40-145Z"/>
-      <path class="tierra" d="M285 55c60-25 130 5 190-10s130 0 170 20c20 40-20 90-80 95s-140 25-200-5-100-60-80-100Z"/>
-      <path class="tierra" d="M525 580c20-35 80-30 115-35s100 10 135 40c-20 30-70 20-115 35s-120 0-135-40Z"/>
-      <text class="continente" x="360" y="190">ARVANDOR</text><text class="continente" x="835" y="360">THALESSIA</text><text class="continente" x="465" y="55">NORVASK</text>${puntos}</svg></div>
-      <div class="fila leyenda">${leyenda.map(([n, c]) => `<span><i style="background:${esc(c)}"></i>${esc(n)}</span>`).join('')}</div>`;
-  };
-
   // Peligro estimado: se ensaya la pelea muchas veces con tu estado actual.
   const memoria = new Map();
   U.peligro = function (enemigos, escala) {
     const p = U.estado.personaje;
-    const clave = JSON.stringify([enemigos, escala, p.pv, p.mana, p.nivel, p.stats, p.arma, p.armadura, p.accesorio, p.tactica, p.mochila.pocion, p.mochila.pocion_mayor, p.ramas, p.maestria, p.efectos, T.estado(p), p.bestia, p.companeros, p.acompanante]);
+    const clave = JSON.stringify([A.tecnicas.equipadas(p), enemigos, escala, p.pv, p.mana, p.nivel, p.stats, p.arma, p.armadura, p.accesorio, p.tactica, p.mochila.pocion, p.mochila.pocion_mayor, p.ramas, p.maestria, p.efectos, T.estado(p), p.bestia, p.companeros, p.acompanante]);
     if (memoria.has(clave)) return memoria.get(clave);
     let semilla = 7;
     const rng = () => { semilla = (semilla * 48271) % 2147483647; return semilla / 2147483647; };
     let victoria = 0;
     let muerte = 0;
-    const veces = 80;
+    const veces = 40;
     for (let i = 0; i < veces; i += 1) {
       const r = A.combate.simular(p, enemigos, rng, escala).resultado;
       if (r === 'victoria') victoria += 1;

@@ -24,10 +24,11 @@
 
   A.ganchos.bonos.push((p) => {
     const lista = [
-      ...p.bendiciones.map((id) => mayor(id).bono),
-      ...p.menores.map((id) => menor(id).bono),
+      ...p.bendiciones.map((id) => mayor(id)?.bono).filter(Boolean),
+      ...p.menores.map((id) => menor(id)?.bono).filter(Boolean),
     ];
-    if (p.creencia) lista.push(D.creencias.find((c) => c.id === p.creencia).bono);
+    const fe = D.creencias.find((c) => c.id === p.creencia);
+    if (fe) lista.push(fe.bono);
     if (p.maldicion > 0) lista.push({ dano: -0.1, paga: -0.1, botin: -10 });
     if (p.protector) lista.push({ botin: 4, precio: 0.03 });
     if (p.clan) {

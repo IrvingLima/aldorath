@@ -10,7 +10,7 @@
   D.historia = [
     [-212, 'Aldor, hijo de un herrero, une los clanes del valle y se corona el primer rey.'],
     [-180, 'El imperio de Aldor alcanza los tres continentes. Se levantan las ciudades que aún hoy se habitan.'],
-    [0, 'La Caída. Aldor cae en la batalla que hoy llaman Campo de Sangre y su espada se pierde. El imperio se parte en nueve reinos.'],
+    [0, 'La Caída. Aldor cae en la batalla que hoy llaman Vharak y su espada se pierde. El imperio se parte en nueve reinos.'],
     [3, 'Nueve familias firman el Pacto: ninguna hará la guerra a otra.'],
     [58, 'Los enanos de Dunharrow sellan la tumba de Aldor bajo su montaña y no dicen dónde está la llave.'],
     [131, 'El Pacto se rompe por primera vez. Arde Arvandor durante once años.'],
@@ -26,9 +26,9 @@
     [764, 'Varkhan se proclama imperio y fortifica sus fronteras.'],
     [801, 'Tercera ruptura del Pacto: la Guerra de las Nueve Banderas. Ningún reino la gana.'],
     [829, 'Muere sin heredero claro el rey de Aldenmar. La regente Isaura sostiene el trono desde entonces.'],
-    [838, 'Los balleneros de Puerto Helado ven emerger algo más grande que su flota.'],
+    [838, 'Los balleneros de Isenvar ven emerger algo más grande que su flota.'],
     [844, 'Nacen en varios pueblos niños que encienden velas sin tocarlas. Nadie sabe por qué.'],
-    [846, 'El emperador de Varkhan reúne tropas en la Fortaleza Negra. Arvandor contiene el aliento.'],
+    [846, 'El emperador de Varkhan reúne tropas en Drakmor. Arvandor contiene el aliento.'],
   ];
 
   D.climas = {

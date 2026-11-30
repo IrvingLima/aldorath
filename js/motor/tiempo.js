@@ -110,7 +110,8 @@
     'Mar Abierto': [['despejado', 'nubes', 'lluvia', 'tormenta', 'despejado'], ['despejado', 'despejado', 'calor', 'tormenta', 'nubes'], ['lluvia', 'tormenta', 'nubes', 'niebla', 'lluvia'], ['tormenta', 'lluvia', 'nubes', 'niebla', 'despejado']],
   };
   T.clima = function (s, ciudad) {
-    const continente = D.reinosInfo[D.ciudades[ciudad].reino].continente;
+    const info = D.reinosInfo[D.ciudades[ciudad].reino];
+    const continente = info.cielo || info.continente;
     const estacion = Math.floor(((s.mundo.dia - 1) % 120) / 30);
     const lista = cielos[continente][estacion];
     return lista[mezcla(`${ciudad}${s.mundo.dia}`) % lista.length];

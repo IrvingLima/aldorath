@@ -58,12 +58,12 @@
   // ───── Viajes ─────
   W.distancia = (a, b) => Math.round(Math.hypot(D.ciudades[a].x - D.ciudades[b].x, D.ciudades[a].y - D.ciudades[b].y) * 2);
   W.porMar = (a, b) => D.reinosInfo[reinoDe(a)].continente !== D.reinosInfo[reinoDe(b)].continente
-    || (reinoDe(a) === 'Islas Libres' && a !== b);
+    || (reinoDe(a) === 'Veylar' && a !== b);
 
   W.ruta = function (p, destino) {
     const km = W.distancia(p.ciudad, destino);
     const mar = W.porMar(p.ciudad, destino);
-    let dias = mar ? Math.max(2, Math.min(4, Math.ceil(km / 250))) : Math.max(1, Math.ceil(km / 120));
+    let dias = mar ? Math.max(2, Math.min(4, Math.ceil(km / 250))) : Math.max(1, Math.round(km / 120));
     // El viaje rápido a ciudades conocidas ahorra un día.
     if (p.visitadas.includes(destino) && dias > 1) dias -= 1;
     dias = Math.max(1, Math.round(dias * (1 - Math.min(0.5, P.bonos(p).viaje))));
@@ -77,7 +77,7 @@
     const orden = D.rangos.map((r) => r.id);
     const tope = Math.max(0, orden.indexOf(P.rango(p)) - 1);
     const reino = reinoDe(destino);
-    const candidatas = D.misiones.filter((m) => !m.unica && (mar ? m.reino === 'Islas Libres' : m.reino === reino)
+    const candidatas = D.misiones.filter((m) => !m.unica && (mar ? m.reino === 'Veylar' : m.reino === reino)
       && m.enemigos.length && orden.indexOf(m.rango) <= tope);
     return candidatas.length ? elegir(rng, candidatas) : D.misiones.find((m) => m.id === 'jauria');
   }
@@ -94,7 +94,8 @@
     if (rng() * 100 < ruta.peligro) {
       const m = asaltantes(p, destino, ruta.mar, rng);
       informe.mision = { nombre: `Emboscada camino a ${destino}` };
-      informe.pelea = J.pelear(s, m.enemigos, m.peligro || D.rangos.find((r) => r.id === m.rango).peligro, rng);
+      // En el camino siempre hay por dónde huir si tu táctica contempla retirarte.
+      informe.pelea = J.pelear(s, m.enemigos, m.peligro || D.rangos.find((r) => r.id === m.rango).peligro, rng, [], { huidaSegura: true });
       informe.resultado = informe.pelea.resultado;
       if (informe.resultado === 'derrota') {
         J.morir(s, { nombre: informe.mision.nombre });
@@ -114,7 +115,7 @@
       J.pasarHoras(s, 14, { descanso: true });
       // Viajar también recolecta (§13).
       if (rng() < 0.35) {
-        const hallazgo = elegir(rng, ruta.mar ? ['pescado', 'sal'] : ['hierba', 'carne', 'madera', 'hierro']);
+        const hallazgo = elegir(rng, ruta.mar ? ['pescado'] : ['hierba', 'carne', 'madera', 'hierro']);
         if (D.objetos[hallazgo]) {
           P.agregar(p, hallazgo, 1);
           informe.notas.push(`En el camino recoges ${D.objetos[hallazgo].nombre.toLowerCase()}.`);
@@ -180,6 +181,11 @@
   W.declarar = function (s, a, b, dura, rng = Math.random) {
     s.mundo.guerras.push({ a, b, desde: s.mundo.dia, hasta: s.mundo.dia + (dura || 20 + Math.floor(rng() * 40)), apoyo: [0, 0], heroe: null });
     W.noticia(s, `${a} declara la guerra a ${b}.`, true);
+    const per = s.personaje;
+    if (per && A.vida && [a, b].includes(reinoDe(per.ciudad))) {
+      const quien = Object.values(s.mundo.personas).find((x) => !x.muerto && !x.jugador && x.ciudad === per.ciudad && x.nacido < s.mundo.dia - 2400);
+      if (quien) A.vida.escribir(s, quien.id, 'felicitacion', `Ha estallado la guerra entre ${a} y ${b}. Buscan brazos en el frente. Ten cuidado con lo que decides.`, {});
+    }
   };
 
   A.ganchos.dia.push((s, ctx) => {
@@ -190,7 +196,7 @@
       terminarGuerra(s, g, rng);
       return false;
     });
-    if (m.guerras.length < 2 && rng() < 0.012) {
+    if (m.guerras.length < 2 && rng() < 0.025) {
       const reinos = Object.keys(D.reinosInfo);
       const ocupados = m.guerras.flatMap((g) => [g.a, g.b]);
       const a = rng() < 0.4 ? 'Varkhan' : elegir(rng, reinos);
@@ -268,12 +274,12 @@
   };
 
   // ───── Comercio ─────
-  W.capacidad = (p) => 20 + (p.oficios.includes('Mercader') ? 40 : 0) + P.bonos(p).carga;
+  W.capacidad = (p) => 12 + (p.oficios.includes('Mercader') ? 36 : 0) + P.bonos(p).carga;
   W.cargaActual = (p) => Object.values(p.carga).reduce((a, b) => a + b, 0);
   W.precioBase = function (s, id, c) {
     const g = D.mercancias[id];
     const esp = D.ciudades[c].especialidad;
-    let f = g.abunda.includes(esp) ? 0.7 : g.falta.includes(esp) ? 1.4 : 1;
+    let f = g.abunda.includes(esp) ? 0.8 : g.falta.includes(esp) ? 1.25 : 1;
     // Oscilación determinista: cambia cada diez días.
     const semilla = [...(id + c)].reduce((t, x) => t + x.charCodeAt(0), 0) + Math.floor(s.mundo.dia / 10) * 7;
     f *= 0.92 + (semilla % 17) / 100;
@@ -366,7 +372,9 @@
       return informe;
     }
     const orden = D.rangos.findIndex((r) => r.id === m.rango);
-    const oro = Math.round(40 * (orden + 1) ** 2.4 * (piso + 1) * (0.8 + rng() * 0.4));
+    // Una mazmorra ya vaciada solo guarda restos: la quinta parte.
+    const restos = p.superadas.includes(m.id) || s.mundo.jefesMuertos[`mazmorra:${m.id}`] ? 0.2 : 1;
+    const oro = Math.round(40 * (orden + 1) ** 2.4 * (piso + 1) * (0.8 + rng() * 0.4) * restos);
     p.cobre += oro;
     informe.paga = oro;
     if (rng() < 0.15 + piso * 0.1) {
@@ -377,6 +385,12 @@
       p.expedicion = null;
       p.repGremio += 40 * (orden + 1);
       W.ganarFama(s, reinoDe(p.ciudad), 10 * (orden + 1));
+      // En la última sala suele quedar un tratado de tu escuela.
+      const libro = (D.tecnicasNuevas || []).find((t) => t.escuela === D.escuelaClase[p.clase] && !p.tecnicas[t.id] && !p.mochila[`libro_${t.id}`]);
+      if (libro && rng() < 0.5) {
+        P.agregar(p, `libro_${libro.id}`);
+        informe.notas.push(`Encuentras: ${D.objetos[`libro_${libro.id}`].nombre}.`);
+      }
       if (!p.superadas.includes(m.id)) p.superadas.push(m.id);
       const clave = `mazmorra:${m.id}`;
       if (!s.mundo.jefesMuertos[clave]) {
@@ -406,7 +420,7 @@
       nombre, pv: Math.round(f.pv * 1.3), dano: f.dano.map((x) => x * 1.2), armadura: 24,
     }));
     const informe = J.informe({ nombre: j.nombre });
-    informe.pelea = J.pelear(s, [id], 1, rng, aliados);
+    informe.pelea = J.pelear(s, [id], 1, rng, aliados, { rondas: 60 });
     informe.resultado = informe.pelea.resultado;
     J.avanzar(s, 3);
     if (informe.resultado === 'derrota') {
@@ -415,7 +429,7 @@
     }
     J.darXP(s, informe, J.cobrarCaidos(s, informe, rng));
     if (informe.resultado === 'victoria') {
-      informe.paga = 60000;
+      informe.paga = 25000;
       p.cobre += informe.paga;
       p.repGremio += 1200;
       Object.keys(D.reinosInfo).forEach((r) => W.ganarFama(s, r, 40));
@@ -426,7 +440,7 @@
   };
 
   // ───── Arena y torneos: no son a muerte ─────
-  const rivales = ['Bruna la Zurda', 'El Joven Castell', 'Orsk Dientes', 'Mireia de Valdor', 'Ser Tadeo', 'La Garza', 'Hakim el Paciente', 'Ylva Nieve', 'El Sin Nombre'];
+  const rivales = ['Bruna la Zurda', 'El Joven Castell', 'Orsk Dientes', 'Mireia de Velmir', 'Ser Tadeo', 'La Garza', 'Hakim el Paciente', 'Ylva Nieve', 'El Sin Nombre'];
   function rival(p, ronda, rng) {
     const orden = D.rangos.findIndex((r) => r.id === P.rango(p));
     const f = D.fuerzaRango[D.rangos[orden].id];
@@ -542,6 +556,18 @@
       s.mundo.dia += 1;
       J.nuevoDia(s, { rng, ausente: true });
     }
-    return { dias, ganado: s.personaje ? s.personaje.cobre - tesoro : 0 };
+    // Tus oficios siguen dando algo: la quinta parte de una jornada, hasta siete días.
+    const recogido = {};
+    const p = s.personaje;
+    if (p) {
+      D.nodos.filter((n) => n.nivel === 0 && p.oficios.includes(n.oficio) && n.herramienta && p.mochila[n.herramienta]).forEach((n) => {
+        n.botin.forEach(([objeto, min, max, pct, deNoche]) => {
+          const cantidad = Math.floor(Math.min(7, dias) * ((min + max) / 2) * (pct / 100) * 0.2 * 3);
+          if (!deNoche && cantidad > 0) { P.agregar(p, objeto, cantidad); recogido[objeto] = (recogido[objeto] || 0) + cantidad; }
+        });
+      });
+      if (p.sentencia) J.morir(s, null, p.sentencia);
+    }
+    return { dias, ganado: s.personaje ? s.personaje.cobre - tesoro : 0, recogido };
   };
 })();
