@@ -123,16 +123,16 @@
   );
   
   // ───── Especializaciones (§5) ─────
-  // Provisional: una rama al 10, otra al 25 y maestría al 40 sobre una de las dos.
+  // Una rama al 10 y otra al 25; al 40 se abre la tercera o se domina una de las dos.
   D.etapas = [
     { nivel: 10, rep: 150, maestro: 'maestro1', nombre: 'Primera rama' },
     { nivel: 25, rep: 600, maestro: 'maestro2', nombre: 'Segunda rama' },
-    { nivel: 40, rep: 1500, maestro: 'maestro3', nombre: 'Maestría o tercera senda' },
+    { nivel: 40, rep: 1500, maestro: 'maestro3', nombre: 'Tercera senda o maestría' },
   ];
   Object.assign(D.enemigos, {
     maestro1: { nombre: 'Maestro de la prueba', pv: 890, dano: [34, 51], armadura: 12, agilidad: 8, xp: 0, botin: [] },
     maestro2: { nombre: 'Gran maestro', pv: 2450, dano: [74, 106], armadura: 20, agilidad: 14, xp: 0, botin: [] },
-    maestro3: { nombre: 'Leyenda viva', pv: 5500, dano: [140, 200], armadura: 28, agilidad: 20, xp: 0, botin: [] },
+    maestro3: { nombre: 'Leyenda viva', pv: 6500, dano: [150, 215], armadura: 28, agilidad: 20, xp: 0, botin: [] },
   });
 
   const golpe = (id, nombre, mana, mult, extra = {}) => ({ id, nombre, mana, tipo: 'golpe', mult, ...extra });

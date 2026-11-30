@@ -18,6 +18,7 @@
       app.innerHTML = `<div class="marco">${U.menuLateral()}<div class="cuerpo">${U.cabecera()}<main class="pagina">${movil.sub}${U.contenido()}</main></div></div>${movil.barra}`;
       app.querySelector('.menu').scrollTop = scroll;
       if (U.vista === 'inventario') U.filtrar();
+      if (U.vista === 'mercado') U.filtrarPuesto();
       // En el teléfono, la sección actual queda a la vista en el segundo nivel.
       const sub = app.querySelector('.submenu');
       const actual = sub && sub.querySelector('[aria-current]');
@@ -29,8 +30,15 @@
     }
   };
 
+  async function sentencia() {
+    if (!U.estado || !U.estado.personaje || !J.cumplirSentencia(U.estado)) return;
+    U.vista = 'cronica';
+    await U.guardar();
+  }
+
   U.mostrarPelea = function (informe) {
     U.abrirVisor(informe, async () => {
+      await sentencia();
       if (!U.estado.personaje) U.vista = 'cronica';
       U.dibujar();
       window.scrollTo(0, 0);
@@ -92,6 +100,8 @@
       if (!enVisor && accion !== 'nacer') antes = foto();
       const vista = U.vista;
       const r = await U.acciones[accion](valor, el);
+      // Una sentencia pendiente se cumple al terminar lo que estabas haciendo.
+      if (r !== 'sin-dibujar') await sentencia();
       if (!enVisor && r !== 'sin-dibujar') {
         const foco = [el.dataset.accion || el.dataset.cambio, el.dataset.valor, el.dataset.delta];
         const y = window.scrollY;
@@ -164,7 +174,25 @@
       rota = true;
     }
     if (guardada) guardada = J.migrar(guardada);
-    if (rota || (guardada && !J.validar(guardada))) {
+    const sana = !rota && (!guardada || J.validar(guardada));
+    if (!sana) {
+      pantallaDeError();
+      return;
+    }
+    try {
+      U.estado = guardada || J.nuevaPartida();
+      // Un mundo nuevo ya está habitado y en marcha antes de que nazcas.
+      A.vida.poblar(U.estado);
+      const ausencia = guardada && A.mundo.alVolver(U.estado);
+      if (ausencia) await U.guardar();
+      U.dibujar();
+      if (ausencia) U.avisar(`Mientras no estabas pasaron ${ausencia.dias} días.${ausencia.ganado > 0 ? ` Ganaste ${P.dinero(ausencia.ganado)}.` : ''}`);
+    } catch (e) {
+      // Si la partida no se puede ni dibujar, tampoco se deja la pantalla en blanco.
+      console.error(e);
+      pantallaDeError();
+    }
+    function pantallaDeError() {
       // No se pisa una partida que no se entiende: se ofrece una salida.
       const previa = A.guardado.copiaAnterior && J.migrar(JSON.parse(JSON.stringify(A.guardado.copiaAnterior)));
       U.copia = previa && J.validar(previa) ? previa : null;
@@ -174,14 +202,6 @@
         ${U.copia ? '<button type="button" class="principal" data-accion="recuperar">Recuperar la copia anterior</button>' : ''}
         <label class="boton">Importar una copia<input type="file" accept=".aldorath,.json" data-cambio="importar" hidden></label>
         <button type="button" class="peligro" data-accion="empezarDeCero">Borrar y empezar de cero</button></div></section></main>`;
-      return;
     }
-    U.estado = guardada || J.nuevaPartida();
-    // Un mundo nuevo ya está habitado y en marcha antes de que nazcas.
-    A.vida.poblar(U.estado);
-    const ausencia = guardada && A.mundo.alVolver(U.estado);
-    if (ausencia) await U.guardar();
-    U.dibujar();
-    if (ausencia) U.avisar(`Mientras no estabas pasaron ${ausencia.dias} días.${ausencia.ganado > 0 ? ` Ganaste ${P.dinero(ausencia.ganado)}.` : ''}`);
   })();
 })();

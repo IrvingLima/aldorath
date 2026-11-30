@@ -35,6 +35,8 @@
     p.companeros = p.companeros || [];
     p.corte = p.corte || 0;
     p.sentencia = p.sentencia || null;
+    p.contacto = p.contacto || {};
+    p.intentoHijo = p.intentoHijo || 0;
   });
 
   L.edad = (s, x) => Math.floor(((x.muerto || s.mundo.dia) - x.nacido) / ANIO);
@@ -52,10 +54,80 @@
   }
   L.crearPersona = crearPersona;
 
+  // Un nombre que nadie lleve ya en esa ciudad ni en tu familia, y un nombre completo único en el mundo.
+  L.bautizo = function (s, ciudad, raza, rng, genero = null) {
+    const gente = Object.values(s.mundo.personas);
+    const p = s.personaje;
+    const yo = p && s.mundo.personas[p.personaId];
+    const ocupados = new Set(gente.filter((q) => q.jugador || (!q.muerto && q.ciudad === ciudad) || (yo && L.sonParientes(s, yo, q))).map((q) => q.nombre));
+    const vetados = new Set(gente.filter((q) => q.jugador).map((q) => q.apellido));
+    const completos = new Set(gente.map((q) => `${q.nombre} ${q.apellido}`));
+    let b;
+    for (let i = 0; i < 20; i += 1) {
+      b = A.bautizar(D.ciudades[ciudad].reino, rng, D.nombres[raza], ocupados, vetados, genero);
+      if (!completos.has(`${b.nombre} ${b.apellido}`)) break;
+      ocupados.add(b.nombre);
+    }
+    return b;
+  };
+
+  // ───── Parentesco: hasta los abuelos de cada lado ─────
+  function antepasados(s, x) {
+    const r = new Set();
+    (x.padres || []).forEach((i) => {
+      r.add(i);
+      const q = s.mundo.personas[i];
+      if (q) (q.padres || []).forEach((j) => r.add(j));
+    });
+    return r;
+  }
+  L.sonParientes = function (s, a, b) {
+    const x = antepasados(s, a);
+    const y = antepasados(s, b);
+    return x.has(b.id) || y.has(a.id) || [...x].some((i) => y.has(i));
+  };
+  // Familia, pareja o compañía de quien juegas.
+  L.esCercano = function (s, x) {
+    const p = s.personaje;
+    const yo = p && s.mundo.personas[p.personaId];
+    if (!yo) return false;
+    return p.pareja === x.id || p.companeros.some((c) => c.id === x.id) || L.sonParientes(s, yo, x);
+  };
+  L.esNotable = (s, x) => Boolean(x.realeza || (x.rep || 0) >= 1500 || (s.personaje && (s.personaje.afinidad[x.id] || 0) >= 35) || L.esCercano(s, x));
+
+  // La única puerta por la que muere la gente del mundo.
+  L.morirNPC = function (s, x, causa) {
+    if (!x || x.muerto || x.jugador) return false;
+    const p = s.personaje;
+    const cercano = L.esCercano(s, x);
+    const notable = cercano || L.esNotable(s, x);
+    x.muerto = s.mundo.dia;
+    x.causa = causa;
+    const viudo = x.pareja && s.mundo.personas[x.pareja];
+    if (viudo && viudo.pareja === x.id) viudo.pareja = null;
+    if (p) {
+      if (p.pareja === x.id) {
+        p.pareja = null;
+        p.casado = false;
+        const yo = s.mundo.personas[p.personaId];
+        if (yo) yo.pareja = null;
+      }
+      p.companeros = p.companeros.filter((c) => c.id !== x.id);
+      if (p.acompanante && p.acompanante.id === x.id) p.acompanante = null;
+    }
+    if (cercano) {
+      J.cronica(s, 'muerte', `${L.nombreCompleto(x)} muere ${causa}.`);
+      J.diario(s, `${x.nombre} ha muerto ${causa}.`);
+    } else if (notable && p) J.cronica(s, 'mundo', `Muere ${L.nombreCompleto(x)} ${causa}.`);
+    return true;
+  };
+
   function azar(s, ciudad, rng, extra = {}) {
     const raza = rng() < 0.45 ? 'humano' : elegir(rng, Object.keys(D.razas));
+    const genero = rng() < 0.5 ? 'mujer' : 'hombre';
+    const b = L.bautizo(s, ciudad, raza, rng, genero);
     return crearPersona(s, {
-      nombre: elegir(rng, D.nombres[raza]), apellido: elegir(rng, APELLIDOS), razas: [raza], clase: elegir(rng, clases()),
+      nombre: b.nombre, apellido: b.apellido, genero, razas: [raza], clase: elegir(rng, clases()),
       oficio: elegir(rng, D.oficios), caracter: elegir(rng, D.caracteres), talento: elegir(rng, D.talentos).id, ciudad,
       nacido: s.mundo.dia - (18 + Math.floor(rng() * 17)) * ANIO, nivel: 1 + Math.floor(rng() * 8), ...extra,
     });
@@ -101,17 +173,28 @@
     p.visto[id] = s.mundo.dia;
     const sube = Math.max(1, Math.round(t.base * (0.7 + p.stats.carisma * 0.03 + rng() * 0.4)));
     p.afinidad[id] = Math.min(100, actual + sube);
+    p.contacto[id] = s.mundo.dia;
+    const comp = p.companeros.find((c) => c.id === id);
+    if (comp && trato !== 'charlar') comp.lealtad = Math.min(100, comp.lealtad + (trato === 'regalar' ? 4 : 6));
     J.pasarHoras(s, trato === 'cita' ? 3 : 1);
     return sube;
   };
 
   const esFamilia = (p, x) => x.padres.includes(p.personaId);
+  L.ESTATUS_REAL = 6;
+  // Quién vendría a tu boda: tu gente en la ciudad.
+  L.invitados = (s) => {
+    const p = s.personaje;
+    const yo = L.persona(s, p.personaId);
+    return Object.values(s.mundo.personas).filter((q) => !q.muerto && !q.jugador && q.id !== p.pareja && q.ciudad === p.ciudad && L.edad(s, q) >= L.MAYORIA
+      && ((p.afinidad[q.id] || 0) >= 35 || L.sonParientes(s, yo, q))).slice(0, 8);
+  };
   L.emparejar = function (s, id) {
     const p = s.personaje;
     const x = L.persona(s, id);
-    if (!x || p.pareja || x.pareja || esFamilia(p, x) || (p.afinidad[id] || 0) < 60) return false;
+    if (!x || x.muerto || p.pareja || x.pareja || (p.afinidad[id] || 0) < 60) return false;
     const yo = L.persona(s, p.personaId);
-    if (yo.padres.includes(id) || x.padres.some((i) => yo.padres.includes(i)) || L.edad(s, x) < 18) return false;
+    if (L.sonParientes(s, yo, x) || L.edad(s, x) < 18 || (x.realeza && p.estatus < L.ESTATUS_REAL)) return false;
     p.pareja = id;
     x.pareja = p.personaId;
     L.persona(s, p.personaId).pareja = id;
@@ -123,10 +206,18 @@
   L.casar = function (s) {
     const p = s.personaje;
     const x = p.pareja && L.persona(s, p.pareja);
-    if (!x || p.casado || (p.afinidad[x.id] || 0) < 80 || p.cobre < L.COSTO_BODA || x.ciudad !== p.ciudad) return false;
-    p.cobre -= L.COSTO_BODA;
+    if (!x || x.muerto || p.casado || (p.afinidad[x.id] || 0) < 80 || p.cobre < L.COSTO_BODA || x.ciudad !== p.ciudad) return false;
+    if (x.realeza && p.estatus < L.ESTATUS_REAL) return false;
+    const invitados = L.invitados(s);
+    const regalos = invitados.length * 30;
+    p.cobre += regalos - L.COSTO_BODA;
     p.casado = true;
-    W.ganarFama(s, W.reinoDe(p.ciudad), x.realeza ? 150 : 25);
+    invitados.forEach((q) => { p.afinidad[q.id] = Math.min(100, (p.afinidad[q.id] || 0) + 5); p.contacto[q.id] = s.mundo.dia; });
+    W.ganarFama(s, W.reinoDe(p.ciudad), (x.realeza ? 150 : 25) + invitados.length * 3);
+    const lista = invitados.map((q) => q.nombre).join(', ');
+    p.boda = invitados.length ? `Acuden ${lista}. Entre sus regalos reunís ${P.dinero(regalos)}.` : 'Os casáis con dos testigos y nadie más.';
+    J.diario(s, `Te casas con ${x.nombre}. ${p.boda}`);
+    s.mundo.historias.unshift({ dia: s.mundo.dia, ciudad: p.ciudad, texto: `${p.nombre} y ${x.nombre} celebran su boda con ${invitados.length} invitados.`, ids: [x.id, ...invitados.map((q) => q.id)] });
     if (x.realeza) {
       p.estatus = 8;
       p.hazanas.push('entrar en la realeza por matrimonio');
@@ -139,30 +230,64 @@
   L.puedeTenerHijo = (s) => {
     const p = s.personaje;
     const x = p.pareja && L.persona(s, p.pareja);
-    return Boolean(x && p.casado && !p.embarazo && Object.keys(p.casas).length && x.ciudad === p.ciudad);
+    return Boolean(x && !x.muerto && p.casado && !p.embarazo && p.casas[p.ciudad] && x.ciudad === p.ciudad && p.intentoHijo !== s.mundo.dia);
   };
+  // Cada sangre lleva su tiempo.
+  L.GESTACION = { humano: 90, elfo: 180, enano: 130, bestia: 75, demonio: 110, draconiano: 150, goblin: 60 };
   L.buscarHijo = function (s, rng = Math.random) {
     if (!L.puedeTenerHijo(s)) return null;
+    const p = s.personaje;
+    const razas = [...p.razas, ...L.persona(s, p.pareja).razas];
+    p.intentoHijo = s.mundo.dia;
     J.avanzar(s, 1);
+    if (!s.personaje.pareja) return false;
     if (rng() < 0.6) {
-      s.personaje.embarazo = { dias: 90, con: s.personaje.pareja };
+      s.personaje.embarazo = { dias: Math.round(razas.reduce((t, r) => t + L.GESTACION[r], 0) / razas.length), con: s.personaje.pareja };
       J.diario(s, 'Esperáis descendencia.');
       return true;
     }
     return false;
   };
 
+  // Lo que un hijo trae en la sangre: los dos progenitores pesan igual.
+  L.herencia = function (p, otro, razas, rng) {
+    const deOtro = P.rasgos(otro.razas);
+    const mias = P.rasgos(razas);
+    const talento = D.talentos.find((t) => t.id === otro.talento);
+    return Object.fromEntries(D.stats.map(([k]) => {
+      const suyo = 8 + ((deOtro.mods || {})[k] || 0) + ((talento && talento.stats && talento.stats[k]) || 0);
+      return [k, Math.max(1, Math.round((p.stats[k] + suyo) / 6 + ((mias.mods || {})[k] || 0) / 2 + rng() * 2))];
+    }));
+  };
+  // Al hacerse mayor, cada cual elige según lo que trae, o sigue a su casa.
+  L.vocacion = function (s, x, rng) {
+    const padres = x.padres.map((i) => s.mundo.personas[i]).filter(Boolean);
+    if (padres.length && rng() < 0.4) return elegir(rng, padres).clase;
+    const mejor = x.herencia && Object.entries(x.herencia).sort((a, b) => b[1] - a[1])[0][0];
+    const afines = clases().filter((c) => D.clases[c].statArma === mejor);
+    return elegir(rng, afines.length ? afines : clases());
+  };
+
   function nacerHijo(s, rng) {
     const p = s.personaje;
     const otro = L.persona(s, p.embarazo.con);
-    // Mestizaje: una sangre de cada lado.
-    const razas = [...new Set([elegir(rng, p.razas), elegir(rng, otro.razas)])];
+    if (!otro) {
+      p.embarazo = null;
+      J.diario(s, 'La espera no llega a término.');
+      return;
+    }
+    // Mestizaje: la mitad de las veces se juntan las dos sangres; si no, domina una.
+    const mia = elegir(rng, p.razas);
+    const suya = elegir(rng, otro.razas);
+    const dado = rng();
+    const razas = dado < 0.5 ? [...new Set([mia, suya])] : [dado < 0.75 ? mia : suya];
     const talentos = [otro.talento, elegir(rng, D.talentos).id].filter(Boolean);
+    const genero = rng() < 0.5 ? 'mujer' : 'hombre';
     const hijo = crearPersona(s, {
-      nombre: elegir(rng, D.nombres[razas[0]]), apellido: p.apellido, razas, clase: rng() < 0.4 ? p.clase : elegir(rng, [otro.clase, ...clases()]),
+      nombre: L.bautizo(s, p.ciudad, razas[0], rng, genero).nombre, apellido: p.apellido, genero, razas, clase: p.clase,
       oficio: rng() < 0.5 ? elegir(rng, p.oficios) : otro.oficio, caracter: elegir(rng, D.caracteres), talento: elegir(rng, talentos),
-      ciudad: otro.ciudad, nacido: s.mundo.dia, padres: [p.personaId, otro.id],
-      herencia: Object.fromEntries(D.stats.map(([k]) => [k, Math.max(1, Math.round(p.stats[k] / 3 + rng() * 2))])),
+      ciudad: p.ciudad, nacido: s.mundo.dia, padres: [p.personaId, otro.id],
+      herencia: L.herencia(p, otro, razas, rng),
     });
     p.afinidad[hijo.id] = 60;
     p.embarazo = null;
@@ -180,10 +305,10 @@
     if (!x || x.muerto || x.ciudad !== p.ciudad || x.realeza || p.companeros.length >= 2) return false;
     if (p.companeros.some((c) => c.id === id) || L.edad(s, x) < L.MAYORIA) return false;
     const familia = esFamilia(p, x);
-    const precio = familia ? 0 : L.sueldo(x) * 20;
+    const precio = familia || p.pareja === id ? 0 : L.sueldo(x) * 20;
     if ((p.afinidad[id] || 0) < 20 || p.cobre < precio) return false;
     p.cobre -= precio;
-    p.companeros.push({ id, lealtad: familia ? 60 : 10 });
+    p.companeros.push({ id, lealtad: familia ? 60 : p.pareja === id ? 50 : 10, desde: s.mundo.dia });
     return true;
   };
   L.despedir = function (s, id) {
@@ -230,7 +355,7 @@
     p.companeros.forEach((c) => {
       const x = L.persona(s, c.id);
       c.nombre = x.nombre;
-      c.factor = Math.round((0.45 + Math.min(0.55, x.nivel / (p.nivel * 2)) + c.lealtad / 500) * 100) / 100;
+      c.factor = Math.round((0.45 + Math.min(0.55, x.nivel / (p.nivel * 2)) + c.lealtad / 400) * 100) / 100;
     });
   }
   const reclutarBase = L.reclutarCompanero;
@@ -417,7 +542,7 @@
       // Casar a un hijo con otra casa real.
       const hijo = L.hijos(s, p.personaId).find((h) => !h.muerto && !h.pareja && L.edad(s, h) >= L.MAYORIA);
       if (!hijo || r.relaciones[valor] === undefined || r.relaciones[valor] < 10) return null;
-      const novio = azar(s, hijo.ciudad, rng, { realeza: true, apellido: `de ${valor}` });
+      const novio = azar(s, hijo.ciudad, rng, { realeza: true, apellido: `de ${valor}`, nacido: s.mundo.dia - (18 + Math.floor(rng() * 10)) * ANIO });
       novio.pareja = hijo.id;
       hijo.pareja = novio.id;
       r.relaciones[valor] = Math.min(100, r.relaciones[valor] + 40);
@@ -454,6 +579,12 @@
   };
 
   function diaDeReino(s, r, rng) {
+    const heredero = r.regente && s.mundo.personas[r.monarcaId];
+    if (heredero && !heredero.muerto && L.edad(s, heredero) >= L.MAYORIA) {
+      delete r.regente;
+      r.monarca = L.nombreCompleto(heredero);
+      W.noticia(s, `${r.monarca} alcanza la mayoría de edad y toma la corona de ${r.nombre}.`, true);
+    }
     const comercio = r.leyes.fronteras ? 1.2 : 1;
     const ingreso = r.territorios.length * 90 * r.impuestos * comercio;
     const gasto = r.ejercito * (r.leyes.levas ? 1.5 : 2.5) + (r.leyes.fiestas ? r.territorios.length * 40 : 0);
@@ -504,18 +635,27 @@
   A.ganchos.dia.push((s, { rng, ausente }) => {
     const m = s.mundo;
     const p = s.personaje;
+    let vivos = Object.values(m.personas).filter((x) => !x.muerto).length;
     Object.values(m.personas).forEach((x) => {
       if (x.muerto || x.jugador) return;
       const edad = L.edad(s, x);
       const protegido = p && x.padres.includes(p.personaId) && (p.menores.includes('thessa') || p.bendiciones.includes('sylvara'));
-      if (edad > L.esperanza(x.razas) && rng() < 0.01) morirNPC(s, x, 'de vejez');
+      const familia = x.padres.some((id) => m.personas[id] && m.personas[id].jugador);
+      if (edad > L.esperanza(x.razas) && rng() < 0.01) L.morirNPC(s, x, 'de vejez');
       else if (edad < L.MAYORIA) {
-        if (!protegido && x.padres.length && rng() < 0.00004) morirNPC(s, x, 'de unas fiebres');
+        if (!protegido && x.padres.length && rng() < 0.00004) L.morirNPC(s, x, 'de unas fiebres');
+        else if (edad >= 10 && !x.aprendiz) {
+          // De los 10 a los 13 se aprende un oficio.
+          x.aprendiz = true;
+          x.nivel = Math.max(x.nivel, 2);
+          if (familia) W.noticia(s, `${L.nombreCompleto(x)} empieza a aprender el oficio de ${x.oficio.toLowerCase()}.`, true);
+        } else if (edad >= 12) x.nivel = Math.max(x.nivel, 3);
       } else {
-        const familia = x.padres.some((id) => m.personas[id] && m.personas[id].jugador);
         if (familia && !x.independiente) {
           // Al crecer, deciden por sí mismos.
           x.independiente = true;
+          x.clase = L.vocacion(s, x, rng);
+          x.nivel = Math.max(x.nivel, 3);
           if (rng() < 0.5) x.ciudad = elegir(rng, Object.keys(D.ciudades));
           W.noticia(s, `${L.nombreCompleto(x)} cumple la mayoría de edad y elige el camino de ${D.clases[x.clase].nombre.toLowerCase()}.`, true);
         }
@@ -526,12 +666,20 @@
           W.noticia(s, `${L.nombreCompleto(x)} se casa con ${L.nombreCompleto(boda)}.`);
         } else if (familia && x.pareja && m.personas[x.pareja] && rng() < 0.0008) {
           const otro = m.personas[x.pareja];
-          crearPersona(s, {
-            nombre: elegir(rng, D.nombres[x.razas[0]]), apellido: x.apellido, razas: [...new Set([x.razas[0], otro.razas[0]])], clase: elegir(rng, clases()),
-            oficio: elegir(rng, D.oficios), caracter: elegir(rng, D.caracteres), talento: x.talento, ciudad: x.ciudad, nacido: m.dia, padres: [x.id, otro.id],
-          });
+          if (!otro.muerto) {
+            const nieto = hijoDe(s, x, otro, rng);
+            J.cronica(s, 'nacimiento', `Nace ${L.nombreCompleto(nieto)}, de ${L.nombreCompleto(x)}.`);
+          }
         }
-        if (familia && !p?.companeros.some((c) => c.id === x.id) && rng() < 0.0002) morirNPC(s, x, 'en una aventura');
+        if (familia && !p?.companeros.some((c) => c.id === x.id) && rng() < 0.00005) L.morirNPC(s, x, 'en una aventura');
+        // El resto del mundo también tiene hijos.
+        const otro = x.pareja && m.personas[x.pareja];
+        if (!familia && otro && !otro.muerto && !otro.jugador && x.id < otro.id && edad <= 45 && L.edad(s, otro) >= 18 && rng() < 0.0007 && vivos < 380) {
+          const bebe = hijoDe(s, x, otro, rng);
+          vivos += 1;
+          s.mundo.historias.unshift({ dia: m.dia, ciudad: x.ciudad, texto: `${L.nombreCompleto(x)} y ${L.nombreCompleto(otro)} celebran el nacimiento de ${bebe.nombre}.`, ids: [x.id, otro.id] });
+          if (p && (L.esNotable(s, x) || L.esNotable(s, otro))) J.cronica(s, 'nacimiento', `Nace ${L.nombreCompleto(bebe)}, de ${L.nombreCompleto(x)} y ${L.nombreCompleto(otro)}.`);
+        }
       }
     });
     m.reinos.filter((r) => !r.caido).forEach((r) => diaDeReino(s, r, rng));
@@ -541,13 +689,17 @@
       if (p.embarazo.dias <= 0) nacerHijo(s, rng);
     }
     p.tierras.forEach((t) => { p.cobre += L.renta(p, t); });
-    // A12: comer cuesta. Nadie se queda en números rojos por ello.
-    if (!ausente) p.cobre -= Math.min(p.cobre, 5);
+    // Comer cuesta, también cuando no miras. Nadie se queda en números rojos por ello.
+    p.cobre -= Math.min(p.cobre, L.COMIDA);
     p.cobre -= Math.min(p.cobre, p.ejercito * 2);
     if (p.ejercito && p.cobre === 0) p.ejercito = Math.max(0, p.ejercito - 5);
     p.companeros = p.companeros.filter((c) => {
       const x = m.personas[c.id];
       if (x.muerto) return false;
+      if (c.lealtad <= 0) {
+        J.diario(s, `${x.nombre} ya no confía en ti y se marcha.`);
+        return false;
+      }
       const sueldo = x.padres.includes(p.personaId) || c.id === p.pareja ? 0 : L.sueldo(x);
       if (p.cobre < sueldo) {
         J.diario(s, `${x.nombre} se marcha: no puedes pagarle.`);
@@ -562,18 +714,27 @@
     if (yo && L.edad(s, yo) > L.esperanza(p.razas) && rng() < 0.005) p.sentencia = ausente ? 'murió de vejez durante tu ausencia' : 'murió de viejo, mientras dormía';
   });
 
-  function morirNPC(s, x, causa) {
-    x.muerto = s.mundo.dia;
-    x.causa = causa;
-    const p = s.personaje;
-    if (p && (x.padres.includes(p.personaId) || p.pareja === x.id)) {
-      J.cronica(s, 'muerte', `${L.nombreCompleto(x)} muere ${causa}.`);
-      J.diario(s, `${x.nombre} ha muerto ${causa}.`);
-      if (p.pareja === x.id) { p.pareja = null; p.casado = false; }
-    }
+  L.COMIDA = 12;
+  function hijoDe(s, x, otro, rng) {
+    const raza = [...new Set([x.razas[0], otro.razas[0]])];
+    const genero = rng() < 0.5 ? 'mujer' : 'hombre';
+    return crearPersona(s, {
+      nombre: L.bautizo(s, x.ciudad, raza[0], rng, genero).nombre, apellido: x.apellido, genero, razas: raza, clase: elegir(rng, clases()),
+      oficio: elegir(rng, [x.oficio, otro.oficio]), caracter: elegir(rng, D.caracteres), talento: elegir(rng, [x.talento, otro.talento]), ciudad: x.ciudad, nacido: s.mundo.dia, padres: [x.id, otro.id],
+    });
   }
+  // Lo que se gana o se pierde peleando juntos.
+  A.ganchos.pelea.push((s, pelea) => {
+    const d = pelea.resultado === 'victoria' ? 1.5 : -3;
+    s.personaje.companeros.forEach((c) => { c.lealtad = Math.max(0, Math.min(100, c.lealtad + d)); });
+  });
 
-  // Las sentencias (vejez, locura) se cumplen al dormir.
+  // Sentencia de vejez o de locura: se cumple en cuanto termina lo que estabas haciendo.
+  J.cumplirSentencia = function (s) {
+    if (!s.personaje || !s.personaje.sentencia) return false;
+    J.morir(s, null, s.personaje.sentencia);
+    return true;
+  };
   const dormir = J.dormir;
   J.dormir = function (s, posada, enRacha) {
     const casa = L.tieneCasaAqui(s.personaje);
@@ -584,7 +745,7 @@
       s.personaje.pv = P.pvMax(s.personaje);
       s.personaje.mana = P.manaMax(s.personaje);
     }
-    if (s.personaje && s.personaje.sentencia) J.morir(s, null, s.personaje.sentencia);
+    J.cumplirSentencia(s);
     return ok;
   };
 
@@ -592,9 +753,12 @@
   L.heredero = function (s, p) {
     const hijo = L.hijos(s, p.personaId).find((h) => !h.muerto);
     if (hijo) return hijo;
-    const leal = [...p.companeros].sort((a, b) => b.lealtad - a.lealtad)[0];
-    if (leal) return L.persona(s, leal.id);
-    return (p.pareja && L.persona(s, p.pareja)) || null;
+    const vivo = (id) => { const x = L.persona(s, id); return x && !x.muerto ? x : null; };
+    // A igual lealtad gana quien lleva más tiempo contigo y, después, quien sabe más.
+    const leal = p.companeros.filter((c) => vivo(c.id))
+      .sort((a, b) => b.lealtad - a.lealtad || (a.desde || 0) - (b.desde || 0) || vivo(b.id).nivel - vivo(a.id).nivel)[0];
+    if (leal) return vivo(leal.id);
+    return (p.pareja && vivo(p.pareja)) || null;
   };
   A.ganchos.muerte.unshift((s, p, causa) => {
     const yo = s.mundo.personas[p.personaId];
@@ -606,21 +770,31 @@
     if (yo.pareja && s.mundo.personas[yo.pareja]) s.mundo.personas[yo.pareja].pareja = null;
     const h = L.heredero(s, p);
     const reino = s.mundo.reinos.find((r) => r.monarcaId === p.personaId && !r.caido);
-    const hayAlgo = reino || p.tierras.length || p.estatus >= 4;
+    const hayAlgo = reino || p.tierras.length || p.estatus >= 4 || Object.keys(p.casas).length;
     if (!h) {
       if (reino) { perder(s, { ...reino, territorios: [reino.capital] }, Math.random, 'La falta de heredero arrebata'); reino.caido = true; reino.territorios.forEach((c) => delete s.mundo.dueños[c]); }
       return;
     }
-    p.herederoNombre = L.nombreCompleto(h);
     if (!hayAlgo) return;
     h.estatus = p.estatus;
     h.apellido = p.apellido;
-    h.tierras = p.tierras.map((t) => t.ciudad);
+    p.herederoNombre = L.nombreCompleto(h);
+    h.tierras = [...(h.tierras || []), ...p.tierras.map((t) => ({ ...t }))];
+    h.casas = { ...(h.casas || {}), ...p.casas };
+    h.cofre = { ...(h.cofre || {}) };
+    Object.entries(p.cofre).forEach(([id, n]) => { h.cofre[id] = (h.cofre[id] || 0) + n; });
     if (reino) {
       reino.npc = true;
       reino.monarcaId = h.id;
       reino.monarca = L.nombreCompleto(h);
       reino.ejercito += p.ejercito;
+      delete reino.regente;
+      if (L.edad(s, h) < L.MAYORIA) {
+        const tutores = [p.pareja, ...p.companeros.map((c) => c.id), ...h.padres].map((id) => id && s.mundo.personas[id])
+          .filter((q) => q && !q.muerto && !q.jugador && L.edad(s, q) >= L.MAYORIA);
+        reino.regente = tutores.length ? L.nombreCompleto(tutores[0]) : 'un consejo de regencia';
+        reino.monarca = `${L.nombreCompleto(h)}, bajo la regencia de ${reino.regente}`;
+      }
     }
     J.cronica(s, 'mundo', `${L.nombreCompleto(h)} hereda ${reino ? `la corona de ${reino.nombre}` : 'el título y las tierras'} de ${p.nombre}.`);
   });

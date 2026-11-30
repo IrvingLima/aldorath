@@ -28,6 +28,7 @@
     p.rivales = p.rivales || [];
     p.acompanante = p.acompanante || null;
     p.hablado = p.hablado || {};
+    p.contacto = p.contacto || {};
   });
 
   // Rellena la vida interior de cualquier persona, incluidas las creadas por otros sistemas.
@@ -46,12 +47,10 @@
   function nuevaPersona(s, ciudad, rng, extra = {}) {
     const raza = rng() < 0.45 ? 'humano' : elegir(rng, Object.keys(D.razas));
     const edad = extra.edad ?? 17 + Math.floor(rng() * 30);
-    const reino = D.ciudades[ciudad].reino;
-    const gente = Object.values(s.mundo.personas);
-    const ocupados = new Set(gente.filter((q) => !q.muerto && q.ciudad === ciudad).map((q) => q.nombre));
-    const vetados = new Set(gente.filter((q) => q.jugador).map((q) => q.apellido));
-    const bautizo = A.bautizar(reino, rng, D.nombres[raza], ocupados, vetados);
+    const genero = extra.genero || (rng() < 0.5 ? 'mujer' : 'hombre');
+    const bautizo = L.bautizo(s, ciudad, (extra.razas || [raza])[0], rng, genero);
     const x = L.crearPersona(s, {
+      genero,
       nombre: bautizo.nombre, apellido: bautizo.apellido, razas: [raza], clase: elegir(rng, Object.keys(D.clases)),
       oficio: elegir(rng, D.oficios), caracter: elegir(rng, D.caracteres), talento: elegir(rng, D.talentos).id, ciudad,
       nacido: s.mundo.dia - edad * ANIO - Math.floor(rng() * ANIO), nivel: 1 + Math.floor(rng() * Math.max(1, (edad - 15) / 2)),
@@ -121,9 +120,8 @@
             if (rng() < 0.18 && x.nivel < 45) x.nivel += 1;
             const ahora = V.rangoDe(x);
             if (ahora !== antes) V.contar(s, x.ciudad, `${nombre(x)} asciende a rango ${ahora} en el gremio.`, [x.id], !silencio && ['A', 'S', 'SS'].includes(ahora));
-          } else if (rng() < 0.08 && !x.realeza && !silencio) {
-            x.muerto = m.dia;
-            x.causa = 'en una misión del gremio';
+          } else if (rng() < (L.esCercano(s, x) ? 0.02 : 0.08) && !x.realeza && !silencio) {
+            L.morirNPC(s, x, 'en una misión del gremio');
             V.contar(s, x.ciudad, `${nombre(x)} no volvió de su última misión.`, [x.id]);
             return;
           } else {
@@ -164,18 +162,18 @@
         if (antes < 40 && despues >= 40) V.contar(s, x.ciudad, `${nombre(x)} y ${nombre(otro)} se han vuelto inseparables.`, [x.id, otro.id]);
         if (antes > -40 && despues <= -40) V.contar(s, x.ciudad, `${nombre(x)} y ${nombre(otro)} ya no se dirigen la palabra.`, [x.id, otro.id]);
         const libres = !x.pareja && !otro.pareja && !x.realeza && !otro.realeza && !(p && (p.afinidad[x.id] > 30 || p.afinidad[otro.id] > 30));
-        const parientes = x.padres.includes(otro.id) || otro.padres.includes(x.id) || x.padres.some((i) => otro.padres.includes(i));
-        if (despues >= 55 && libres && !parientes && rng() < 0.2) {
+        if (despues >= 55 && libres && !L.sonParientes(s, x, otro) && rng() < 0.2) {
           x.pareja = otro.id;
           otro.pareja = x.id;
           V.contar(s, x.ciudad, `Boda en ${x.ciudad}: ${nombre(x)} y ${nombre(otro)}.`, [x.id, otro.id]);
+          if (!silencio && p && (L.esNotable(s, x) || L.esNotable(s, otro))) J.cronica(s, 'mundo', `Boda en ${x.ciudad}: ${nombre(x)} y ${nombre(otro)}.`);
         }
       }
     }));
 
     // La ciudad se renueva: llegan caras nuevas y se olvida a quienes nadie recuerda.
     Object.keys(D.ciudades).forEach((c) => {
-      const vivos = (mapa[c] || []).filter((x) => !x.muerto);
+      const vivos = (mapa[c] || []).filter((x) => !x.muerto && L.edad(s, x) >= L.MAYORIA);
       if (vivos.length < V.VECINOS - 2 && rng() < 0.1) {
         const x = nuevaPersona(s, c, rng, { edad: 16 + Math.floor(rng() * 12) });
         V.contar(s, c, `${nombre(x)} llega a ${c} buscando fortuna.`, [x.id]);
@@ -195,11 +193,13 @@
       if (yo.pareja) intocables.add(yo.pareja);
     });
     if (p) Object.keys(p.afinidad).forEach((id) => intocables.add(id));
+    // Tu descendencia entera se recuerda: sostiene el árbol familiar.
+    const desciende = (x, n = 0) => n < 12 && x.padres.some((id) => m.personas[id] && (m.personas[id].jugador || desciende(m.personas[id], n + 1)));
     personas.forEach((x) => {
       if (!x.muerto || x.jugador || m.dia - x.muerto < 60 || intocables.has(x.id)) return;
       const familia = x.padres.some((id) => m.personas[id] && (m.personas[id].jugador || intocables.has(id)))
         || personas.some((h) => h.padres.includes(x.id));
-      if (familia) return;
+      if (familia || desciende(x)) return;
       if (x.pareja && m.personas[x.pareja]) m.personas[x.pareja].pareja = null;
       delete m.personas[x.id];
     });
@@ -212,24 +212,44 @@
   });
 
   // ───── Nacer en un mundo que ya existe ─────
+  // Partidas antiguas: nadie comparte nombre en la misma ciudad ni en la misma casa.
+  V.desambiguar = function (s, rng = Math.random) {
+    if (s.mundo.nombresUnicos) return;
+    s.mundo.nombresUnicos = true;
+    const p = s.personaje;
+    const yo = p && s.mundo.personas[p.personaId];
+    const gente = Object.values(s.mundo.personas).filter((x) => !x.muerto);
+    const familia = yo ? gente.filter((x) => x.jugador || L.sonParientes(s, yo, x)) : [];
+    const repasar = (grupo) => {
+      const vistos = new Set();
+      grupo.slice().sort((a, b) => Number(b.jugador) - Number(a.jugador)).forEach((x) => {
+        if (vistos.has(x.nombre) && !x.jugador) x.nombre = L.bautizo(s, x.ciudad, x.razas[0], rng, x.genero).nombre;
+        vistos.add(x.nombre);
+      });
+    };
+    repasar(familia);
+    Object.keys(D.ciudades).forEach((c) => repasar(gente.filter((x) => x.ciudad === c)));
+  };
+
   A.ganchos.nacer.push((s, migrando) => {
     const p = s.personaje;
     V.poblar(s);
-    if (migrando) return;
+    if (migrando) { V.desambiguar(s); return; }
+    s.mundo.nombresUnicos = true;
     const yo = s.mundo.personas[p.personaId];
     const razaDe = (i) => p.razas[i % p.razas.length];
     const sinPadres = p.origen === 'huerfano';
     // En una familia nadie comparte nombre.
     const usados = new Set([p.nombre]);
-    const nombreDe = (raza) => {
-      const n = A.bautizar(D.ciudades[yo.ciudad].reino, Math.random, D.nombres[raza], usados).nombre;
+    const nombreDe = (raza, genero = null) => {
+      const n = A.bautizar(D.ciudades[yo.ciudad].reino, Math.random, D.nombres[raza], usados, new Set(), genero).nombre;
       usados.add(n);
       return n;
     };
     const padres = ['mujer', 'hombre'].map((genero, i) => {
       const x = nuevaPersona(s, yo.ciudad, Math.random, {
         edad: p.edadInicial + 20 + Math.floor(Math.random() * 12), razas: [razaDe(i)], apellido: yo.apellido, genero,
-        nombre: nombreDe(razaDe(i)),
+        nombre: nombreDe(razaDe(i), genero),
         oficio: p.origen === 'herrero' ? 'Herrero' : p.origen === 'mercader' ? 'Mercader' : p.origen === 'cazadores' ? 'Peletero' : elegir(Math.random, D.oficios),
       });
       if (sinPadres || (p.origen === 'esclavo' && i === 1)) {
@@ -245,8 +265,9 @@
     padres.forEach((x) => { if (!x.muerto) p.afinidad[x.id] = 65; });
     if (!sinPadres && Math.random() < 0.7) {
       const edad = Math.max(6, p.edadInicial - 6 + Math.floor(Math.random() * 10));
+      const genero = Math.random() < 0.5 ? 'mujer' : 'hombre';
       const h = nuevaPersona(s, yo.ciudad, Math.random, {
-        edad, razas: p.razas.slice(), apellido: yo.apellido, padres: yo.padres.slice(), nombre: nombreDe(p.razas[0]),
+        edad, genero, razas: p.razas.slice(), apellido: yo.apellido, padres: yo.padres.slice(), nombre: nombreDe(p.razas[0], genero),
       });
       p.afinidad[h.id] = 45;
     }
@@ -264,6 +285,14 @@
       const tutor = nuevaPersona(s, yo.ciudad, Math.random, { edad: 55, ambicion: undefined, titulo: 'Maestro del gremio' });
       p.afinidad[tutor.id] = 25;
       V.escribir(s, tutor.id, 'consejo', 'El gremio te dio techo; ahora toca que te lo ganes. Empieza por los contratos pequeños.', {});
+    }
+    // Si en esta ciudad vive alguien de una vida anterior, se acerca a saludar.
+    const legado = Object.values(s.mundo.personas).find((x) => !x.muerto && !x.jugador && x.ciudad === yo.ciudad && L.edad(s, x) >= L.MAYORIA
+      && x.padres.some((id) => s.mundo.personas[id] && s.mundo.personas[id].jugador && id !== yo.id));
+    if (legado) {
+      const antes = s.mundo.personas[legado.padres.find((id) => s.mundo.personas[id] && s.mundo.personas[id].jugador)];
+      p.afinidad[legado.id] = 20;
+      V.escribir(s, legado.id, 'consejo', `Te vi llegar al gremio y me acordé de ${antes.nombre}, de mi casa. Quien empieza de cero agradece una mano: búscame.`, {}, 20);
     }
   });
 
@@ -322,6 +351,18 @@
   }
   V.recordar = recordar;
   const subir = (p, id, n) => { p.afinidad[id] = Math.max(-100, Math.min(100, (p.afinidad[id] || 0) + n)); };
+  // La afinidad sin trato se enfría: un punto cada treinta días, salvo con tu casa.
+  A.ganchos.dia.push((s) => {
+    const p = s.personaje;
+    if (!p || s.mundo.dia % 30 !== 0) return;
+    const yo = s.mundo.personas[p.personaId];
+    Object.keys(p.afinidad).forEach((id) => {
+      const x = s.mundo.personas[id];
+      if (p.contacto[id] === undefined) { p.contacto[id] = s.mundo.dia; return; }
+      if (!x || x.muerto || p.pareja === id || p.afinidad[id] <= 10 || s.mundo.dia - p.contacto[id] < 30 || L.sonParientes(s, yo, x)) return;
+      p.afinidad[id] -= 1;
+    });
+  });
 
   // ───── Conversaciones ─────
   V.puedeHablar = (s, id, tema) => s.personaje.hablado[`${id}:${tema}`] !== s.mundo.dia;
@@ -349,6 +390,7 @@
       texto = `${x.nombre} te acompaña hasta que acabe el día.`;
     } else return null;
     p.hablado[`${id}:${tema}`] = s.mundo.dia;
+    p.contacto[id] = s.mundo.dia;
     J.pasarHoras(s, 1);
     return texto;
   };
@@ -469,6 +511,7 @@
     if (!o || !o.puede) return null;
     const x = s.mundo.personas[c.de];
     p.cartas = p.cartas.filter((q) => q !== c);
+    if (x && opcion === 'si') p.contacto[x.id] = s.mundo.dia;
     if (opcion === 'archivar') return 'Guardas la carta.';
     const si = opcion === 'si';
     if (c.tipo === 'encargo') {
@@ -496,8 +539,7 @@
       if (!si) {
         subir(p, x.id, -10);
         if (rng() < 0.3) {
-          x.muerto = s.mundo.dia;
-          x.causa = 'esperando una ayuda que no llegó';
+          L.morirNPC(s, x, 'esperando una ayuda que no llegó');
           V.contar(s, x.ciudad, `Encuentran sin vida a ${nombre(x)}.`, [x.id], true);
           return `Días después sabes que ${x.nombre} no sobrevivió.`;
         }

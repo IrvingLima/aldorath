@@ -280,8 +280,10 @@
       if (!s.mundo.jefesMuertos || typeof s.mundo.jefesMuertos !== 'object') s.mundo.jefesMuertos = {};
       (A.ganchos.antes || []).forEach((f) => f(s));
       A.ganchos.mundo.forEach((f) => f(s));
+      sanearMundo(s.mundo);
       if (s.personaje) {
         P.completar(s.personaje);
+        sanearPersonaje(s);
         A.ganchos.nacer.forEach((f) => f(s, true));
       }
       s.version = J.VERSION;
@@ -292,6 +294,42 @@
   };
 
   const objeto = (x) => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
+  const guerraSana = (g) => objeto(g) && D.reinosInfo[g.a] && D.reinosInfo[g.b] && Number.isInteger(g.hasta) && Array.isArray(g.apoyo);
+  const personaSana = (x) => objeto(x) && Array.isArray(x.padres) && Number.isInteger(x.nacido) && Array.isArray(x.razas) && x.razas.length > 0 && x.razas.every((r) => D.razas[r]);
+  const expedicionSana = (e) => {
+    const m = objeto(e) && D.mazmorras.find((x) => x.id === e.id);
+    return Boolean(m) && Number.isInteger(e.piso) && e.piso >= 0 && e.piso <= m.salas.length;
+  };
+  const armaSana = (a) => objeto(a) && D.objetos[a.id] && D.objetos[a.id].clase === 'arma' && Array.isArray(D.objetos[a.id].dano) && Number.isFinite(a.durabilidad);
+  const armaduraSana = (id) => Boolean(D.objetos[id]) && D.objetos[id].clase === 'armadura';
+  const acompananteSano = (m, a) => objeto(a) && Boolean(m.personas[a.id]) && Number.isFinite(a.factor);
+  function sanearMundo(m) {
+    if (Array.isArray(m.guerras)) m.guerras = m.guerras.filter(guerraSana);
+    if (!objeto(m.personas)) return;
+    Object.keys(m.personas).forEach((id) => {
+      const x = m.personas[id];
+      if (!objeto(x)) { delete m.personas[id]; return; }
+      x.id = id;
+      if (!Array.isArray(x.padres)) x.padres = [];
+      if (!Number.isInteger(x.nacido)) x.nacido = m.dia - 30 * 120;
+      if (!Array.isArray(x.razas) || !x.razas.length || !x.razas.every((r) => D.razas[r])) x.razas = ['humano'];
+      if (!D.clases[x.clase]) x.clase = 'guerrero';
+      if (!D.ciudades[x.ciudad]) x.ciudad = Object.keys(D.ciudades)[0];
+      if (x.vinculos !== undefined && !objeto(x.vinculos)) x.vinculos = {};
+      if (x.recuerdos !== undefined && !Array.isArray(x.recuerdos)) x.recuerdos = [];
+    });
+  }
+  function sanearPersonaje(s) {
+    const p = s.personaje;
+    const m = s.mundo;
+    if (p.expedicion && !expedicionSana(p.expedicion)) p.expedicion = null;
+    if (p.acompanante && !acompananteSano(m, p.acompanante)) p.acompanante = null;
+    if (p.embarazo && !(objeto(p.embarazo) && m.personas[p.embarazo.con] && Number.isFinite(p.embarazo.dias))) p.embarazo = null;
+    if (p.pareja && !m.personas[p.pareja]) { p.pareja = null; p.casado = false; }
+    if (Array.isArray(p.companeros)) p.companeros = p.companeros.filter((c) => c && m.personas[c.id]);
+    if (!armaSana(p.arma) && D.clases[p.clase]) p.arma = { id: `${D.clases[p.clase].arma}1`, durabilidad: D.objetos[`${D.clases[p.clase].arma}1`].durabilidad };
+    if (!armaduraSana(p.armadura)) p.armadura = 'ropa';
+  }
   const numeros = (o, claves) => claves.every((k) => Number.isFinite(o[k]));
   function comprobar(s) {
     if (!objeto(s) || s.version !== J.VERSION) return false;
@@ -308,7 +346,11 @@
     if (!objeto(p.stats) || !numeros(p.stats, D.stats.map(([id]) => id))) return false;
     if (!numeros(p, ['nivel', 'xp', 'pv', 'mana', 'cobre', 'repGremio', 'fatiga', 'estatus', 'favor', 'ejercito', 'cordura'])) return false;
     if (p.nivel < 1 || p.cobre < 0 || p.repGremio < 0 || !D.estatus[p.estatus]) return false;
-    if (!objeto(p.arma) || !D.objetos[p.arma.id] || !D.objetos[p.armadura]) return false;
+    if (!armaSana(p.arma) || !armaduraSana(p.armadura)) return false;
+    if (!m.guerras.every(guerraSana) || !Object.values(m.personas).every(personaSana)) return false;
+    if (p.expedicion && !expedicionSana(p.expedicion)) return false;
+    if (p.acompanante && !acompananteSano(m, p.acompanante)) return false;
+    if (p.embarazo && !(m.personas[p.embarazo.con] && Number.isFinite(p.embarazo.dias))) return false;
     const listas = ['diario', 'hazanas', 'armasGuardadas', 'armadurasGuardadas', 'recetas', 'oficios', 'cartas', 'ramas', 'efectos', 'tierras', 'companeros', 'bendiciones', 'menores', 'bestias', 'deudas', 'rivales', 'visitadas'];
     if (!listas.every((k) => Array.isArray(p[k]))) return false;
     if (!['mochila', 'oficioXP', 'fama', 'afinidad', 'casas', 'cofre', 'devocion', 'arcos', 'tactica', 'carga'].every((k) => objeto(p[k]))) return false;

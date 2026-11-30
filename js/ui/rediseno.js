@@ -9,7 +9,7 @@
   const sinTildes = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
   // ───── Páginas y navegación ─────
-  U.paginas.tecnicas = ['Técnicas', 'estrella', 'Tres a la pelea. Lo que usas, mejora.'];
+  U.paginas.tecnicas = ['Técnicas', 'estrella', 'Cuatro a la pelea. Lo que usas, mejora.'];
   U.paginas.maestros = ['Maestros', 'libro', 'Quien sabe más que tú tiene horario y carácter.'];
   U.paginas.mercado = ['Mercado', 'jarra', 'Puestos con nombre, horario y gustos.'];
   U.menu = [
@@ -40,8 +40,9 @@
     const per = p();
     const posada = Math.round(J.COSTO_POSADA * P.rasgos(per.razas).precio);
     const donde = L.tieneCasaAqui(per) ? 'en casa' : per.cobre >= posada ? 'en la posada' : 'en la calle';
+    const precio = donde === 'en la posada' ? P.dinero(posada) : 'gratis';
     return `<div class="rapidas" role="group" aria-label="Acciones rápidas">
-      <button type="button" class="principal" data-accion="dormirYa" title="Dormir ${donde} hasta las 7:00">${ico('luna')}Dormir</button>
+      <button type="button" class="principal" data-accion="dormirYa" title="Dormir ${donde} hasta las 7:00">${ico('luna')}<span>Dormir<small>${precio}</small></span></button>
       <button type="button" data-accion="ir" data-valor="gremio">${ico('pergamino')}Contratos</button>
       <button type="button" data-accion="ir" data-valor="recolectar">${ico('hoja')}Recolectar</button>
       <button type="button" data-accion="ir" data-valor="maestros">${ico('estrella')}Entrenar</button></div>`;
@@ -61,10 +62,13 @@
   // ───── Consejos justo a tiempo: una vez, cuando aparece cada sistema ─────
   const CONSEJOS = {
     gremio: 'Cada contrato muestra su peligro, ensayado con tu estado y tus técnicas actuales.', mercado: 'Cada puesto tiene gustos: compra mejor lo suyo. Si aprietas demasiado el precio, el tendero se planta.',
-    comercio: 'Visita el comercio de varias ciudades: «¿Qué me conviene?» calcula la ganancia con el viaje descontado.', tecnicas: 'Solo llevas tres. Usarlas sube su rango, y en los rangos III y V cambian lo que hacen.',
+    comercio: 'Visita el comercio de varias ciudades: «¿Qué me conviene?» calcula la ganancia con el viaje descontado.', tecnicas: 'Llevas como mucho cuatro. Usarlas sube su rango, y en los rangos III y V cambian lo que hacen.',
     maestros: 'Un maestro da como mucho cinco lecciones por cada nivel tuyo. Algunas piden superar una prueba.', mapa: 'Lo que no has visitado sigue entre niebla. Toca una ciudad para ver el camino.',
     templo: 'Una bendición pide rezar, ofrendar y superar una prueba. Profanar da oro y trae desgracia.', clan: 'Jurar lealtad es para toda la vida del personaje.',
-    recolectar: 'La primera emboscada de cada zona no mata. Las siguientes sí.', gente: 'La gente cambia de sitio según la hora, el día y el tiempo que haga.',
+    inventario: 'Lo que vendes desde aquí se paga como en la plaza: si inundas el mercado, baja el precio.', taller: 'Cada receta marca lo que te falta. Los encargos enseñan recetas nuevas.',
+    mazmorras: 'Los pisos que saqueas quedan vacíos un mes; después solo guardan restos.', arena: 'En la arena no se muere. En las cacerías de jefes, sí.',
+    familia: 'La pareja necesita trato; los hijos, una casa en la ciudad donde estás.', casa: 'En tu casa duermes gratis y guardas cosas en el cofre.',
+    ficha: 'Desde 20, cada punto de atributo cuesta dos.', recolectar: 'La primera emboscada de cada zona no mata. Las siguientes sí.', gente: 'La gente cambia de sitio según la hora, el día y el tiempo que haga.',
   };
   const contenido = U.contenido;
   U.contenido = function () {
@@ -77,6 +81,7 @@
   act.entendido = async (v) => { p().vistas[v] = true; await U.guardar(); };
 
   // ───── Primer día guiado ─────
+  const acto = (paso) => (paso < 3 ? 'Acto 1 · Despertar' : paso < 5 ? 'Acto 2 · Tu primera pelea' : 'Acto 3 · Tu primera decisión');
   function escenaTutorial() {
     const s = U.estado;
     const per = p();
@@ -94,8 +99,8 @@
     ];
     const [texto, controles] = escenas[t.paso];
     return `<main class="primer-dia">
-      <div class="mini">${R.escudo(U.blasonPropio(s), { tam: 40 })}<strong>${yo}</strong>${t.paso > 1 ? U.barra('vida', per.pv, P.pvMax(per), `Vida ${per.pv}`) : ''}${t.paso > 2 ? R.dinero(per.cobre) : ''}</div>
-      <section class="panel">${t.paso ? R.escudo(R.persona(m), { tam: 56 }) : ''}<small>Tu primer día · ${t.paso + 1} de ${G.PASOS.length}</small><h2>${G.PASOS[t.paso]}</h2><p>${texto}</p>${controles}</section>
+      <div class="mini">${R.escudo(U.blasonPropio(s), { tam: 40 })}<strong>${yo}</strong>${t.paso > 1 ? U.barra('vida', per.pv, P.pvMax(per), `Vida ${per.pv}`) : ''}${t.paso > 2 ? R.dinero(per.cobre, { grande: true }) : ''}</div>
+      <section class="panel">${t.paso ? R.escudo(R.persona(m), { tam: 56 }) : ''}<small>${acto(t.paso)} · paso ${t.paso + 1} de ${G.PASOS.length}</small><h2>${G.PASOS[t.paso]}</h2><p>${texto}</p>${controles}</section>
       ${boton('saltarTutorial', '', 'Saltar la guía', true, 'saltar')}</main>`;
   }
   // Mientras dura la guía solo se ve su escena; app.js pregunta aquí antes de dibujar.
@@ -122,7 +127,7 @@
     const per = p();
     if (!G.activo(per)) return '';
     const paso = per.tutorial.paso;
-    return `<section class="panel ancho guia"><h2>Tu primer día</h2><ol>${G.PASOS.map((n, i) => `<li class="${i < paso ? 'hecho' : i === paso ? 'ahora' : ''}">${n}</li>`).join('')}</ol>
+    return `<section class="panel ancho guia"><h2>Tu primer día</h2><p class="tenue">${acto(paso)}</p><ol>${G.PASOS.map((n, i) => `<li class="${i < paso ? 'hecho' : i === paso ? 'ahora' : ''}">${n}</li>`).join('')}</ol>
       <p>${paso === 6 ? `Ve al ${per.tutorial.destino}.` : 'Cuando quieras, pulsa Dormir.'} Premio: una poción y una técnica nueva.</p>
       <div class="fila">${paso === 6 ? boton('ir', per.tutorial.destino, `Ir al ${per.tutorial.destino}`, true, 'principal') : boton('dormirYa', '', 'Dormir', true, 'principal')}${boton('saltarTutorial', '', 'Saltar la guía')}</div></section>`;
   }
@@ -138,13 +143,31 @@
     let html = plaza();
     // La selección del día sustituye a la lista fija; lo secundario se pliega.
     html = html.replace(/<section class="panel"><h2>Quién está por aquí<\/h2>[\s\S]*?<\/section>/, '');
-    html = html.replace(/<section class="panel"><h2>(Descanso|Lo que se cuenta|Trabajos|Tu diario)<\/h2>([\s\S]*?)<\/section>/g, (m0, titulo, cuerpo) => `<details class="panel plegable" data-pliegue="${titulo}" ${U.pliegues[titulo] ? 'open' : ''}><summary>${titulo}</summary>${cuerpo}</details>`);
+    html = html.replace(/<section class="panel ancho"><h2>Primeros pasos<\/h2>[\s\S]*?<\/section>/, G.activo(per) ? '' : primerosPasos(s, per));
+    html = html.replace(/<section class="panel"><h2>(Descanso|Lo que se cuenta|Trabajos|Tu diario)<\/h2>([\s\S]*?)<\/section>/g, (m0, titulo, cuerpo) => `<details class="panel plegable" data-pliegue="${titulo}" ${abierto(per, titulo) ? 'open' : ''}><summary>${titulo}</summary>${cuerpo}</details>`);
     return `${listaTutorial()}${hoy}${html}`;
   };
-  // En pantallas anchas se abren; en el teléfono empiezan plegadas (dormir ya está en la barra).
-  const ancha = (globalThis.innerWidth || 1200) > 620;
-  U.pliegues = { Descanso: ancha, Trabajos: ancha };
-  document.addEventListener('toggle', (ev) => { const k = ev.target.dataset && ev.target.dataset.pliegue; if (k) U.pliegues[k] = ev.target.open; }, true);
+  // En pantallas anchas se abren; en el teléfono empiezan plegadas. Lo que elijas se recuerda.
+  const ancha = () => (globalThis.innerWidth || 1200) > 620;
+  const abierto = (per, titulo) => (per.pliegues && titulo in per.pliegues ? per.pliegues[titulo] : ancha());
+  document.addEventListener('toggle', (ev) => {
+    const k = ev.target.dataset && ev.target.dataset.pliegue;
+    const per = U.estado && U.estado.personaje;
+    if (!k || !per || abierto(per, k) === ev.target.open) return;
+    per.pliegues = { ...per.pliegues, [k]: ev.target.open };
+    U.guardar();
+  }, true);
+  function primerosPasos(s, per) {
+    if (per.victorias >= 2) return '';
+    const pasos = [
+      ['cartas', 'Responde tu primera carta', per.siguienteCarta > 1 && per.cartas.length < per.siguienteCarta - 1],
+      ['gremio', 'Gana un contrato del gremio', per.victorias >= 1],
+      ['mercado', 'Vende algo en la plaza', Object.keys(per.ventas).length > 0],
+      ['gente', 'Habla con alguien', Object.keys(per.hablado).length > 0 || Object.keys(per.visto).length > 0],
+      ['gremio', 'Gana tu segundo contrato', per.victorias >= 2],
+    ];
+    return `<section class="panel ancho guia"><h2>Primeros pasos · ${pasos.filter((x) => x[2]).length} de ${pasos.length}</h2><ul class="pasos">${pasos.map(([v, t, ok]) => `<li class="${ok ? 'hecho' : ''}"><span>${ok ? '✓' : '○'} ${t}</span>${ok ? '<small>Hecho</small>' : boton('ir', v, 'Ir')}</li>`).join('')}</ul></section>`;
+  }
 
   const gente = vistas.gente;
   vistas.gente = () => {
@@ -197,10 +220,12 @@
       return `<article class="cartel${puesta ? ' unica' : ''}"><header><span class="sello">${romano(h.rango)}</span><div><h3>${h.nombre}</h3><small>${escuela}: ${rangos[h.rango]} · ${h.origen}</small></div></header>
         <p class="datos">${describirTecnica(h)} · ${h.mana} maná</p>
         ${sig ? `${U.barra('xp', usos, usos + sig.faltan, `Práctica ${usos} / ${usos + sig.faltan}`)}<small>Siguiente: ${sig.nombre}. Úsala ${sig.faltan} veces más: ${sig.efecto}.</small>` : '<small>Rango máximo.</small>'}
-        ${boton('equipar', h.id, puesta ? 'Quitar' : 'Llevar a la pelea', puesta || puestas.length < D.maxEquipadas, puesta ? '' : 'principal', 'Ya llevas tres')}</article>`;
+        ${boton('equipar', h.id, puesta ? 'Quitar' : 'Llevar a la pelea', puesta || puestas.length < D.maxEquipadas, puesta ? '' : 'principal', 'Ya llevas cuatro: quita una')}</article>`;
     }).join('');
     const pendientes = D.tecnicasNuevas.filter((t) => t.escuela === D.escuelaClase[per.clase] && !per.tecnicas[t.id]).map((t) => linea(t.nombre, `${t.texto} Nivel ${t.nivel}. La enseñan: ${D.maestros.filter((m) => m.escuelas.includes(t.escuela)).map((m) => `${m.nombre} (${m.ciudad})`).join(', ')}. También en tratados.`));
-    return `<section class="panel ancho"><h2>Lo que llevas</h2><div class="huecos">${huecos}</div></section>
+    const fuera = D.clases[per.clase].habilidades.filter((h) => !puestas.some((x) => x.id === h.id)).map((h) => h.nombre);
+    const aviso = fuera.length ? `<p class="alerta">Te dejas fuera ${fuera.length > 1 ? 'las básicas de tu clase' : 'una básica de tu clase'}: <strong>${fuera.join(' y ')}</strong>.</p>` : '';
+    return `<section class="panel ancho"><h2>Lo que llevas</h2><div class="huecos">${huecos}</div>${aviso}</section>
       <section class="panel ancho"><h2>Técnicas que conoces</h2><div class="tablon">${cartas}</div></section>
       ${panel('Por aprender', lista(pendientes, 'Conoces todas las de tu escuela.'), true)}`;
   };
@@ -215,13 +240,15 @@
         const motivo = Q.motivo(s, m, t);
         return linea(t.nombre, `${t.texto} ${t.prueba ? 'Pide superar una prueba.' : ''}`, boton('estudiar', `${m.nombre}|${t.id}`, P.dinero(Q.precio(per, t)), !motivo, '', motivo));
       });
-      const afinar = Q.conocidas(per).filter((h) => m.escuelas.includes(h.escuela)).map((h) => boton('entrenar', `${m.nombre}|${h.id}`, `Afinar ${h.nombre}`, presente && Q.lecciones(per) < Q.LECCIONES && per.cobre >= 30 + per.nivel * 8)).join('');
+      const sinAfinar = !presente ? 'Ahora no está' : Q.lecciones(per) >= Q.LECCIONES ? 'Sin lecciones en este nivel' : per.cobre < 30 + per.nivel * 8 ? 'No te alcanza' : '';
+      const afinar = Q.conocidas(per).filter((h) => m.escuelas.includes(h.escuela)).map((h) => boton('entrenar', `${m.nombre}|${h.id}`, `Afinar ${h.nombre}`, !sinAfinar, '', sinAfinar)).join('');
       return `<section class="panel"><div class="con-icono">${R.escudo(R.de(m.nombre), { tam: 52 })}<div><h2>${m.nombre}, ${m.apodo}</h2><small>${m.escuelas.map((e) => D.escuelas[e][0]).join(' y ')} · de ${m.abre}:00 a ${m.cierra}:00 · ${presente ? 'te recibe ahora' : 'ahora no está'}</small></div></div>
         <p class="escena">${m.historia}</p>${lista(ensena)}
         ${afinar ? `<h4>Practicar con guía (${P.dinero(30 + per.nivel * 8)}, 3 horas, +5)</h4><div class="fila">${afinar}</div>` : ''}</section>`;
     }).join('');
     const libros = Object.keys(per.mochila).filter((id) => D.objetos[id].clase === 'libro').map((id) => {
       const t = D.tecnicasNuevas.find((x) => x.id === D.objetos[id].tecnica);
+      if (!t) return '';
       return linea(D.objetos[id].nombre, `Escuela de ${D.escuelas[t.escuela][0]} · 4 horas de estudio`, boton('leer', id, 'Estudiar', t.escuela === D.escuelaClase[per.clase] && !per.tecnicas[t.id], '', 'No es tu escuela o ya la sabes'));
     });
     return `<section class="panel ancho"><p>Lecciones usadas en el nivel ${per.nivel}: <strong>${Q.lecciones(per)} de ${Q.LECCIONES}</strong>.</p></section>
@@ -251,30 +278,44 @@
       const surtido = M.surtido(s, sel.id).map((o) => {
         const obj = D.objetos[o.id];
         const tiene = obj.clase === 'herramienta' && per.mochila[o.id];
-        return `<div data-buscar="${sinTildes(obj.nombre)}"><span><strong>${obj.nombre}</strong> ${U.rareza(obj.rareza)}${o.unico ? ' <span class="vinculo">Solo esta semana</span>' : ''}<small>${U.describir(obj) || (obj.clase === 'libro' ? 'Enseña una técnica' : obj.clase === 'material' ? 'Material' : 'Para recolectar')}</small></span>
+        return `<div data-buscar="${sinTildes(obj.nombre)}" data-clase="${obj.clase}"><span><strong>${obj.nombre}</strong> ${U.rareza(obj.rareza)}${o.unico ? ' <span class="vinculo">Solo esta semana</span>' : ''}${o.propio ? ' <span class="vinculo">De la tierra · −10 %</span>' : ''}<small>${U.describir(obj) || (obj.clase === 'libro' ? 'Enseña una técnica' : obj.clase === 'material' ? 'Material' : 'Para recolectar')}</small></span>
           <span class="fila">${tiene ? '<small>Ya lo tienes</small>' : boton('adquirir', `${sel.id}|${o.id}`, P.dinero(o.precio), per.cobre >= o.precio, '', 'No te alcanza')}</span></div>`;
       }).join('');
       const costo = P.costoReparacion(per);
       const venta = Object.keys(per.mochila).map((id) => ({ id, o: M.oferta(s, sel.id, id) })).filter((x) => x.o && sel.gusta.concat(demanda).includes(x.id)).concat(
         Object.keys(per.mochila).map((id) => ({ id, o: M.oferta(s, sel.id, id) })).filter((x) => x.o && !sel.gusta.concat(demanda).includes(x.id))).map(({ id, o }) => {
         const botones = M.REGATEO.map((r, i) => boton('trato', `${sel.id}|${id}|${i}|1`, `${r.nombre} · ${P.dinero(Math.round(o.precio * (1 + r.extra)))}${i ? ` (${M.probabilidad(s, sel.id, i, o)} %)` : ''}`)).join('');
-        return `<div data-buscar="${sinTildes(D.objetos[id].nombre)}"><span><strong>${D.objetos[id].nombre} ×${per.mochila[id]}</strong>${o.gusta ? ' <span class="vinculo">Le interesa</span>' : ''}${o.demanda ? ' <span class="vinculo">Muy buscado</span>' : ''}${o.saturado ? ' <span class="vinculo rival">Mercado saturado</span>' : ''}<small>Comprador ${o.cliente.nombre}. ${M.pista(per, id)}</small></span>
+        return `<div data-buscar="${sinTildes(D.objetos[id].nombre)}" data-clase="${D.objetos[id].clase}"><span><strong>${D.objetos[id].nombre} ×${per.mochila[id]}</strong>${o.gusta ? ' <span class="vinculo">Le interesa</span>' : ''}${o.demanda ? ' <span class="vinculo">Muy buscado</span>' : ''}${o.saturado ? ' <span class="vinculo rival">Mercado saturado</span>' : ''}<small>Comprador ${o.cliente.nombre}. ${M.pista(per, id)}</small></span>
           <span class="fila">${botones}${per.mochila[id] > 1 ? boton('trato', `${sel.id}|${id}|0|99`, 'Vender todo') : ''}</span></div>`;
       }).join('');
       cuerpo = `<section class="panel ancho"><div class="con-icono">${R.escudo(R.de(sel.tendero), { tam: 48 })}<div><h2>${sel.nombre}</h2><small>${esc(sel.tendero)}</small></div></div><p class="globo">${U.respuesta && U.puestoRespuesta === sel.id ? esc(U.respuesta) : sel.frase}</p>
           ${sel.id === 'armero' ? lista([linea(`Reparar: ${esc(P.nombreArma(per.arma))}`, `Durabilidad ${per.arma.durabilidad} / ${P.durabilidadMax(per.arma)}`, boton('reparar', '', costo ? P.dinero(costo) : 'Intacta', costo > 0 && per.cobre >= costo, '', costo ? 'No te alcanza' : 'No lo necesita'))]) : ''}
-          <input type="search" id="buscar-puesto" placeholder="Buscar en este puesto…" aria-label="Buscar en este puesto" value="${esc(U.filtroPuesto)}"></section>
+          <div class="fila filtros"><input type="search" id="buscar-puesto" placeholder="Buscar en este puesto…" aria-label="Buscar en este puesto" value="${esc(U.filtroPuesto)}">
+          <select id="clase-puesto" aria-label="Filtrar por tipo">${Object.entries(CLASES_PUESTO).map(([v, t]) => `<option value="${v}" ${U.clasePuesto === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+          <p class="tenue" id="nada-puesto" hidden>Nada en este puesto coincide con tu búsqueda.</p></section>
         <section class="panel"><h2>Comprar</h2><div class="lista">${surtido || '<p class="tenue">«Hoy no me queda nada para ti. Vuelve la semana que viene».</p>'}</div></section>
         <section class="panel"><h2>Vender tu botín</h2><div class="lista">${venta || '<p class="tenue">No llevas nada que vender. Las bestias y la recolección llenan la mochila.</p>'}</div></section>`;
     }
     return `<section class="panel ancho"><p>Esta semana en ${esc(per.ciudad)} se busca <strong>${D.objetos[demanda].nombre.toLowerCase()}</strong>: se paga la mitad más.</p><div class="puestos">${tarjetas}</div></section>${cuerpo}`;
   };
+  const CLASES_PUESTO = { '': 'Todo', arma: 'Armas', armadura: 'Armaduras', consumible: 'Consumibles', material: 'Materiales', herramienta: 'Herramientas', libro: 'Tratados', accesorio: 'Accesorios' };
+  U.clasePuesto = '';
+  U.filtrarPuesto = function () {
+    const filas = [...document.querySelectorAll('[data-buscar]')];
+    if (!document.getElementById('buscar-puesto')) return;
+    filas.forEach((el) => { el.hidden = !el.dataset.buscar.includes(sinTildes(U.filtroPuesto)) || Boolean(U.clasePuesto && el.dataset.clase !== U.clasePuesto); });
+    // Una sección sin resultados no deja su título colgando.
+    const filtrando = Boolean(U.filtroPuesto || U.clasePuesto);
+    new Set(filas.map((el) => el.closest('section'))).forEach((sec) => { sec.hidden = filtrando && !sec.querySelector('[data-buscar]:not([hidden])'); });
+    document.getElementById('nada-puesto').hidden = !filtrando || filas.some((el) => !el.hidden);
+  };
   document.addEventListener('input', (ev) => {
-    if (ev.target.id !== 'buscar-puesto') return;
-    U.filtroPuesto = ev.target.value;
-    document.querySelectorAll('[data-buscar]').forEach((el) => { el.hidden = !el.dataset.buscar.includes(sinTildes(U.filtroPuesto)); });
+    if (ev.target.id === 'buscar-puesto') U.filtroPuesto = ev.target.value;
+    else if (ev.target.id === 'clase-puesto') U.clasePuesto = ev.target.value;
+    else return;
+    U.filtrarPuesto();
   });
-  act.puesto = (v) => { U.puesto = v; U.respuesta = ''; U.filtroPuesto = ''; };
+  act.puesto = (v) => { U.puesto = v; U.respuesta = ''; U.filtroPuesto = ''; U.clasePuesto = ''; };
   act.adquirir = async (v) => {
     const [puesto, id] = v.split('|');
     if (!M.comprar(U.estado, puesto, id)) { U.avisar('Ahora no es posible.'); return; }
@@ -297,14 +338,15 @@
     const s = U.estado;
     const per = p();
     M.anotarPrecios(s);
+    const noCompra = (r) => (W.cargaActual(per) >= W.capacidad(per) ? 'Carga llena' : per.cobre < r.compra ? 'No te alcanza' : '');
     const filas = M.rutas(s).map((r) => {
       const m = r.mejor;
       return `<article class="ruta-comercio"><header><strong>${r.nombre}</strong>${r.tienes ? `<span class="vinculo">Llevas ${r.tienes}</span>` : ''}</header>
         <dl><div><dt>Aquí compras a</dt><dd>${P.dinero(r.compra)}</dd></div><div><dt>Aquí vendes a</dt><dd>${P.dinero(r.vende)}</dd></div>
-        <div><dt>Mejor venta conocida</dt><dd>${m ? `${P.dinero(m.venta)} en ${esc(m.ciudad)}<small>visto hace ${s.mundo.dia - m.dia} días${s.mundo.dia - m.dia > 10 ? ' · desactualizado' : ''}</small>` : 'Sin datos'}</dd></div>
+        <div><dt>Mejor venta conocida</dt><dd>${m ? `${P.dinero(m.venta)} en ${esc(m.ciudad)}<small>${m.rumor ? 'de oídas, ' : 'visto '}hace ${s.mundo.dia - m.dia} días${s.mundo.dia - m.dia > 10 ? ' · desactualizado' : ''}</small>` : 'Sin datos'}</dd></div>
         <div><dt>Margen por unidad</dt><dd class="${m && m.margen > 0 ? 'gana' : 'pierde'}">${m ? `${m.margen >= 0 ? '+' : '−'}${P.dinero(Math.abs(m.margen))}` : '—'}</dd></div>
         <div><dt>Por día, con viaje</dt><dd class="${m && m.porDia > 0 ? 'gana' : 'pierde'}">${m ? (m.porDia > 0 ? `+${P.dinero(m.porDia)}` : 'No paga el viaje') : '—'}</dd></div></dl>
-        <div class="fila">${boton('mercar', `${r.id}|1`, 'Probar con 1', per.cobre >= r.compra && W.cargaActual(per) < W.capacidad(per))}${boton('mercar', `${r.id}|99`, 'Llenar', per.cobre >= r.compra && W.cargaActual(per) < W.capacidad(per))}${boton('mercar', `${r.id}|-1`, 'Vender 1', r.tienes > 0)}${boton('mercar', `${r.id}|-99`, 'Vender todo', r.tienes > 0)}</div></article>`;
+        <div class="fila">${boton('mercar', `${r.id}|1`, 'Probar con 1', !noCompra(r), '', noCompra(r))}${boton('mercar', `${r.id}|99`, 'Llenar', !noCompra(r), '', noCompra(r))}${boton('mercar', `${r.id}|-1`, 'Vender 1', r.tienes > 0, '', 'No llevas ninguna')}${boton('mercar', `${r.id}|-99`, 'Vender todo', r.tienes > 0, '', 'No llevas ninguna')}</div></article>`;
     }).join('');
     const vistasPrecios = Object.entries(per.precios).filter(([c]) => D.ciudades[c]).map(([c, d]) => linea(esc(c), `Anotado hace ${s.mundo.dia - d.dia} días · ${Object.entries(d.v).slice(0, 8).map(([id, v]) => `${D.mercancias[id].nombre} ${P.dinero(v)}`).join(' · ')}`));
     const caravanas = M.CARAVANAS.map((c) => {
@@ -312,9 +354,10 @@
       const mer = D.mercancias[c.mercancia].nombre.toLowerCase();
       return `<article class="cartel"><h3>De ${c.desde} a ${c.hasta}</h3><p class="escena">${c.escena}</p><p class="datos">${c.n} de ${mer} · depósito ${P.dinero(c.deposito)} · paga ${P.dinero(c.paga)} · ${c.dias} días</p>
         ${activa ? `<small>En marcha: quedan ${per.caravana.limite - s.mundo.dia} días. Llevas ${per.carga[c.mercancia] || 0} de ${c.n}.</small>${boton('entregarCaravana', c.id, 'Entregar', per.ciudad === c.hasta && (per.carga[c.mercancia] || 0) >= c.n, 'principal', `Entrega en ${c.hasta} con la carga completa`)}`
-    : boton('caravana', c.id, 'Aceptar', per.ciudad === c.desde && !per.caravana && per.cobre >= c.deposito, 'principal', per.ciudad !== c.desde ? `Se firma en ${c.desde}` : per.caravana ? 'Ya tienes una en marcha' : 'No alcanza el depósito')}</article>`;
+    : s.mundo.caravanas[c.id] ? '<small>Cumplida: esa carga ya llegó.</small>' : boton('caravana', c.id, 'Aceptar', !M.impedimento(s, c), 'principal', M.impedimento(s, c))}</article>`;
     }).join('');
-    return `<section class="panel ancho"><h2>Carga ${W.cargaActual(per)} de ${W.capacidad(per)}</h2><p>Compra donde abunda, viaja y vende donde falta.</p>${boton('conviene', '', '¿Qué me conviene?', true, 'principal')}
+    return `<section class="panel ancho"><h2>Carga ${W.cargaActual(per)} de ${W.capacidad(per)}</h2><p>Compra donde abunda, viaja y vende donde falta. Mover mucho género mueve el precio.</p>
+        <p class="tenue">Ganancia acumulada comerciando: <strong>${(per.gananciaComercio || 0) < 0 ? '−' : ''}${P.dinero(Math.abs(per.gananciaComercio || 0))}</strong></p>${boton('conviene', '', '¿Qué me conviene?', true, 'principal')}
         ${U.sugerencia ? `<p class="globo">${esc(U.sugerencia.texto)}</p>${U.sugerencia.ciudad ? boton('buscar', U.sugerencia.ciudad, `Ver ${U.sugerencia.ciudad} en el mapa`) : ''}` : ''}
         ${per.resumenComercio ? `<p class="alerta">${esc(per.resumenComercio)}</p>` : ''}</section>
       <section class="panel ancho"><h2>Mercancías en ${esc(per.ciudad)}</h2><div class="rutas">${filas}</div></section>

@@ -1,4 +1,4 @@
-// Aprender técnicas practicando, con maestros o con libros; llevar tres a la pelea (§17).
+// Aprender técnicas practicando, con maestros o con libros; llevar cuatro a la pelea (§17).
 (function () {
   const A = (globalThis.A = globalThis.A || {});
   const D = A.datos;
@@ -166,7 +166,7 @@
     const o = D.objetos[objetoId];
     if (!o || o.clase !== 'libro' || !p.mochila[objetoId]) return null;
     const t = D.tecnicasNuevas.find((x) => x.id === o.tecnica);
-    if (t.escuela !== D.escuelaClase[p.clase] || p.tecnicas[t.id]) return null;
+    if (!t || t.escuela !== D.escuelaClase[p.clase] || p.tecnicas[t.id]) return null;
     P.agregar(p, objetoId, -1);
     J.pasarHoras(s, 4);
     Q.aprender(s, t.id);

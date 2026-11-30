@@ -94,8 +94,13 @@
     if (rng() * 100 < ruta.peligro) {
       const m = asaltantes(p, destino, ruta.mar, rng);
       informe.mision = { nombre: `Emboscada camino a ${destino}` };
-      // En el camino siempre hay por dónde huir si tu táctica contempla retirarte.
-      informe.pelea = J.pelear(s, m.enemigos, m.peligro || D.rangos.find((r) => r.id === m.rango).peligro, rng, [], { huidaSegura: true });
+      // La primera emboscada de cada ruta avisa, no mata; después huir funciona si tu táctica lo contempla.
+      const clave = `ruta:${[p.ciudad, destino].sort().join('-')}`;
+      p.emboscadas = p.emboscadas || {};
+      const primera = !p.emboscadas[clave];
+      p.emboscadas[clave] = true;
+      informe.pelea = J.pelear(s, m.enemigos, m.peligro || D.rangos.find((r) => r.id === m.rango).peligro, rng, [], { huidaSegura: true, seguro: primera });
+      if (primera) informe.notas.push('Era tu primera emboscada en esta ruta: ahora sabes lo que acecha.');
       informe.resultado = informe.pelea.resultado;
       if (informe.resultado === 'derrota') {
         J.morir(s, { nombre: informe.mision.nombre });
@@ -285,7 +290,7 @@
     f *= 0.92 + (semilla % 17) / 100;
     if (s.mundo.plagas[c]) f *= 1.5;
     const enGuerra = s.mundo.guerras.some((gu) => [gu.a, gu.b].includes(reinoDe(c)));
-    if (enGuerra && (id === 'armas' || id === 'grano')) f *= id === 'armas' ? 1.7 : 1.35;
+    if (enGuerra && (id === 'armas' || id === 'grano')) f *= id === 'armas' ? 1.4 : 1.35;
     if (W.festivalHoy(s.mundo.dia)) f *= 0.95;
     return Math.round(g.base * f);
   };
@@ -293,31 +298,60 @@
     const p = s.personaje;
     const mercader = p.oficios.includes('Mercader');
     const nivel = mercader && A.oficios ? A.oficios.nivel(p, 'Mercader') : 0;
-    const margen = mercader ? Math.max(0.02, 0.07 - nivel * 0.012) : 0.14;
-    const base = W.precioBase(s, id, p.ciudad);
+    const margen = mercader ? Math.max(0.04, 0.09 - nivel * 0.0125) : 0.14;
+    const base = W.precioBase(s, id, p.ciudad) * W.presion(s, id);
     return { compra: Math.round(base * (1 + margen)), venta: Math.round(base * (1 - margen)) };
   };
+  // Cada unidad comprada encarece la plaza y cada unidad vendida la abarata; se recupera en unos días.
+  W.PRESION = 0.004;
+  W.presion = (s, id, extra = 0) => {
+    const n = ((s.mundo.presion || {})[`${s.personaje.ciudad}:${id}`] || 0) + extra;
+    return 1 + Math.max(-0.2, Math.min(0.2, n * W.PRESION));
+  };
+  A.ganchos.mundo.push((s) => { s.mundo.presion = s.mundo.presion || {}; s.mundo.saqueo = s.mundo.saqueo || {}; });
+  A.ganchos.dia.push((s) => {
+    const p = s.mundo.presion;
+    Object.keys(p).forEach((k) => {
+      p[k] = Math.sign(p[k]) * Math.max(0, Math.abs(p[k]) - 6);
+      if (!p[k]) delete p[k];
+    });
+  });
   W.comerciar = function (s, id, cantidad) {
     const p = s.personaje;
     const g = D.mercancias[id];
     if (!g || (g.soloMercader && !p.oficios.includes('Mercader'))) return 0;
-    const precio = W.precios(s, id);
+    const clave = `${p.ciudad}:${id}`;
+    const mover = (d) => { s.mundo.presion[clave] = Math.max(-50, Math.min(50, (s.mundo.presion[clave] || 0) + d)); };
     let n = 0;
     if (cantidad > 0) {
-      n = Math.min(cantidad, W.capacidad(p) - W.cargaActual(p), Math.floor(p.cobre / precio.compra));
+      const tope = Math.min(cantidad, W.capacidad(p) - W.cargaActual(p));
+      let total = 0;
+      while (n < tope) {
+        const precio = W.precios(s, id).compra;
+        if (p.cobre < precio) break;
+        p.cobre -= precio;
+        total += precio;
+        n += 1;
+        mover(1);
+      }
       if (n <= 0) return 0;
-      p.cobre -= n * precio.compra;
       const antes = p.carga[id] || 0;
       p.costes = p.costes || {};
-      p.costes[id] = ((p.costes[id] || 0) * antes + n * precio.compra) / (antes + n);
+      p.costes[id] = ((p.costes[id] || 0) * antes + total) / (antes + n);
       p.carga[id] = antes + n;
     } else {
       n = Math.min(-cantidad, p.carga[id] || 0);
       if (n <= 0) return 0;
-      p.cobre += n * precio.venta;
+      const referencia = W.precios(s, id).venta;
+      let total = 0;
+      for (let i = 0; i < n; i += 1) {
+        total += W.precios(s, id).venta;
+        mover(-1);
+      }
+      p.cobre += total;
       p.carga[id] -= n;
-      const ganancia = Math.round(n * (precio.venta - (p.costes[id] || precio.venta)));
-      p.gananciaComercio = (p.gananciaComercio || 0) + Math.max(0, ganancia);
+      const ganancia = Math.round(total - n * (p.costes?.[id] || referencia));
+      p.gananciaComercio = (p.gananciaComercio || 0) + ganancia;
       if (p.oficios.includes('Mercader') && ganancia > 0 && A.oficios) A.oficios.practicar(s, 'Mercader', Math.min(80, Math.ceil(ganancia / 40)));
       if (!p.carga[id]) delete p.carga[id];
       n = -n;
@@ -342,6 +376,14 @@
     J.diario(s, `Entras en ${m.nombre}.`);
     return true;
   };
+  W.RESTOS = 0.1;
+  W.ENFRIAMIENTO = 30;
+  W.restos = function (s, m, piso) {
+    const visto = ((s.mundo.saqueo || {})[m.id] || [])[piso];
+    if (Number.isFinite(visto)) return s.mundo.dia - visto < W.ENFRIAMIENTO ? 0 : W.RESTOS;
+    // Partidas anteriores: una mazmorra ya conquistada solo guarda restos.
+    return s.personaje.superadas.includes(m.id) || s.mundo.jefesMuertos[`mazmorra:${m.id}`] ? W.RESTOS : 1;
+  };
   W.salir = function (s) {
     if (!s.personaje.expedicion) return false;
     s.personaje.expedicion = null;
@@ -352,6 +394,7 @@
     const p = s.personaje;
     if (!p.expedicion) return null;
     const m = D.mazmorras.find((x) => x.id === p.expedicion.id);
+    if (!m) { p.expedicion = null; return null; }
     const piso = p.expedicion.piso;
     const esJefe = piso >= m.salas.length;
     const grupo = esJefe ? [m.jefe] : m.salas[piso];
@@ -365,29 +408,35 @@
       J.morir(s, { nombre: m.nombre });
       return informe;
     }
-    J.darXP(s, informe, J.cobrarCaidos(s, informe, rng));
+    const restos = W.restos(s, m, piso);
+    // Pisos ya saqueados enseñan poco.
+    J.darXP(s, informe, Math.round(J.cobrarCaidos(s, informe, rng) * (restos === 1 ? 1 : 0.5)));
     if (informe.resultado === 'huida') {
       p.expedicion = null;
       informe.notas.push('Sales de la mazmorra a la carrera.');
       return informe;
     }
     const orden = D.rangos.findIndex((r) => r.id === m.rango);
-    // Una mazmorra ya vaciada solo guarda restos: la quinta parte.
-    const restos = p.superadas.includes(m.id) || s.mundo.jefesMuertos[`mazmorra:${m.id}`] ? 0.2 : 1;
+    // Lo saqueado queda saqueado en el mundo: nada durante treinta días y después solo restos.
+    (s.mundo.saqueo[m.id] = s.mundo.saqueo[m.id] || [])[piso] = s.mundo.dia;
     const oro = Math.round(40 * (orden + 1) ** 2.4 * (piso + 1) * (0.8 + rng() * 0.4) * restos);
     p.cobre += oro;
     informe.paga = oro;
-    if (rng() < 0.15 + piso * 0.1) {
+    if (!restos) informe.notas.push('Aquí no queda nada que llevarse: vuelve cuando pase un mes.');
+    if (restos === 1 && rng() < 0.15 + piso * 0.1) {
       P.agregar(p, 'cristal', 1);
       informe.notas.push('Encuentras un cristal de maná.');
     }
     if (esJefe) {
       p.expedicion = null;
-      p.repGremio += 40 * (orden + 1);
-      W.ganarFama(s, reinoDe(p.ciudad), 10 * (orden + 1));
+      // La gloria solo se gana la primera vez.
+      if (!p.superadas.includes(m.id)) {
+        p.repGremio += 40 * (orden + 1);
+        W.ganarFama(s, reinoDe(p.ciudad), 10 * (orden + 1));
+      }
       // En la última sala suele quedar un tratado de tu escuela.
       const libro = (D.tecnicasNuevas || []).find((t) => t.escuela === D.escuelaClase[p.clase] && !p.tecnicas[t.id] && !p.mochila[`libro_${t.id}`]);
-      if (libro && rng() < 0.5) {
+      if (libro && restos === 1 && rng() < 0.5) {
         P.agregar(p, `libro_${libro.id}`);
         informe.notas.push(`Encuentras: ${D.objetos[`libro_${libro.id}`].nombre}.`);
       }
@@ -469,7 +518,7 @@
     J.avanzar(s, 1);
     if (pelea.resultado === 'victoria') {
       p.arena.victorias += 1;
-      informe.paga = 25 * (orden + 1) ** 2;
+      informe.paga = 15 * (orden + 1) ** 2;
       p.cobre += informe.paga;
       J.darXP(s, informe, D.enemigos.rival.xp);
     } else informe.notas.push('El árbitro detiene el duelo.');
@@ -495,7 +544,7 @@
     if (ganadas === 3) {
       const orden = ultimo.orden;
       p.arena.torneos += 1;
-      informe.paga = 200 * (orden + 1) ** 2;
+      informe.paga = 120 * (orden + 1) ** 2;
       p.cobre += informe.paga;
       p.repGremio += 15 * (orden + 1);
       W.ganarFama(s, reinoDe(p.ciudad), 25);
@@ -556,13 +605,13 @@
       s.mundo.dia += 1;
       J.nuevoDia(s, { rng, ausente: true });
     }
-    // Tus oficios siguen dando algo: la quinta parte de una jornada, hasta siete días.
+    // Tus oficios siguen dando algo: algo más de un tercio de jornada, hasta diez días.
     const recogido = {};
     const p = s.personaje;
     if (p) {
       D.nodos.filter((n) => n.nivel === 0 && p.oficios.includes(n.oficio) && n.herramienta && p.mochila[n.herramienta]).forEach((n) => {
         n.botin.forEach(([objeto, min, max, pct, deNoche]) => {
-          const cantidad = Math.floor(Math.min(7, dias) * ((min + max) / 2) * (pct / 100) * 0.2 * 3);
+          const cantidad = Math.floor(Math.min(10, dias) * ((min + max) / 2) * (pct / 100) * 0.35 * 3);
           if (!deNoche && cantidad > 0) { P.agregar(p, objeto, cantidad); recogido[objeto] = (recogido[objeto] || 0) + cantidad; }
         });
       });

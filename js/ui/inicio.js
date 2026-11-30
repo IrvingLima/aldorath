@@ -124,7 +124,7 @@
     return `${R.escudo(b.blason, { tam: 96, titulo: 'Tu blasón' })}<h2>${esc(b.nombre || 'Sin nombre')} ${esc(b.apellido)}</h2>
       <dl><dt>Edad</dt><dd>${b.edad} años · cumple el ${b.diaCumple} de ${J.ESTACIONES[b.estacion]}</dd><dt>Raza</dt><dd>${P.nombreRaza(b.razas)}</dd>
       <dt>Clase</dt><dd>${D.clases[b.clase].nombre}</dd><dt>Cuna</dt><dd>${esc(b.ciudad)}</dd><dt>Origen</dt><dd>${D.origenes[b.origen].nombre}</dd>
-      <dt>Oficios</dt><dd>${b.oficios.join(', ') || '—'}</dd><dt>Bolsa</dt><dd>${R.dinero(D.origenes[b.origen].cobre)}</dd></dl>
+      <dt>Oficios</dt><dd>${b.oficios.join(', ') || '—'}</dd><dt>Bolsa</dt><dd>${R.dinero(D.origenes[b.origen].cobre, { grande: true })}</dd></dl>
       ${D.stats.map(([id, n]) => `<div class="atributo"><span>${n}</span>${U.barra('xp', stats[id], 14, '')}<b>${stats[id]}</b></div>`).join('')}`;
   }
 

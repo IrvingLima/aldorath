@@ -83,13 +83,14 @@
     if (total) U.avisar(`Vendes por ${P.dinero(total)}.`);
     return cambiar(total > 0);
   };
-  act.vender = (v) => vendido(P.vender(p(), v, Infinity));
-  act.venderUno = (v) => vendido(P.vender(p(), v, 1));
+  const vender = (id, n) => A.mercado.venderRapido(U.estado, id, n);
+  act.vender = (v) => vendido(vender(v, Infinity));
+  act.venderUno = (v) => vendido(vender(v, 1));
   act.venderTodo = () => {
     const reservados = A.oficios.reservados(p());
     return vendido(Object.keys(p().mochila)
       .filter((id) => D.objetos[id].clase === 'material' && !reservados.has(id))
-      .reduce((s, id) => s + P.vender(p(), id, Infinity), 0));
+      .reduce((s, id) => s + vender(id, Infinity), 0));
   };
   act.venderArma = async (v) => {
     const arma = p().armasGuardadas[Number(v)];

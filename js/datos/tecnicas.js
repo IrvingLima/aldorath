@@ -10,14 +10,14 @@
     puno: ['Puño', ['Nudillo', 'Palma', 'Raíz', 'Montaña', 'Silencio']],
   };
   D.usosRango = [0, 10, 30, 70, 150];
-  D.maxEquipadas = 3;
+  D.maxEquipadas = 4;
 
   // Escuela de cada clase y de sus técnicas básicas.
   D.escuelaClase = { guerrero: 'acero', mago: 'fuego', picaro: 'sombra', clerigo: 'luz', cazador: 'arco', alquimista: 'fuego', monje: 'puno', invocador: 'alma' };
   // Lo que cambia en los rangos III y V de las técnicas que ya existían.
   D.mejoras = {
     poderoso: [{ aturde: 25 }, { area: true }], guardia: [{ turnos: 4 }, { grupo: true }],
-    tormenta: [{ aturde: 25 }, { casteo: false }], dardo: [{ salta: 0.5 }, { critico: 25 }],
+    tormenta: [{ aturde: 25 }, { casteo: false, mana: 16 }], dardo: [{ salta: 0.5 }, { critico: 25 }],
     veneno: [{ turnos: 5 }, { rompe: 0.7 }], trapera: [{ infalible: true }, { drena: 0.3 }],
     sanar: [{ usos: 4 }, { grupo: true }], castigo: [{ aturde: 30 }, { area: true }],
     lluvia: [{ rompe: 0.8 }, { critico: 20 }], certero: [{ rompe: 0.7 }, { salta: 0.6 }],

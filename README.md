@@ -32,7 +32,7 @@ En el teléfono hay cuatro destinos abajo y una barra con **Dormir** siempre a u
 | Personaje | 7 razas y mestizaje, 6 orígenes, 8 clases, 24 especializaciones, 10 oficios, equipo hasta SS |
 | Sociedad | 14 dioses, 4 creencias, 20 clanes y el tuyo, pareja, hijos, casa, títulos, tierras, reinos propios y herencia |
 | Memoria | Códice, 28 logros, Crónica y árbol familiar con las armas de cada casa |
-| Técnicas | Tres equipadas, cinco rangos por escuela, 12 maestros con horario, tratados y práctica en combate |
+| Técnicas | Cuatro equipadas, cinco rangos por escuela, 12 maestros con horario, tratados y práctica en combate |
 | Mercado y comercio | Puestos con tendero y horario, carromato ambulante, regateo, demanda semanal, rutas sugeridas y caravanas |
 | Mapa | Pergamino con costas, símbolos, rosa de los vientos, niebla en lo no explorado y acercamiento |
 
@@ -57,11 +57,15 @@ En el teléfono hay cuatro destinos abajo y una barra con **Dormir** siempre a u
 | Nombres | Tabla de la auditoría aplicada (Kordal, Velmir, Vorgath…); las Islas Libres son el reino de Veylar |
 | Calendario | Año de 120 días; se empieza el 1 de Primavera de 847 |
 | Rangos | Reputación y nivel: E 50/3, D 180/6, C 450/10, B 1500/17, A 3500/26, S 7000/36, SS 12000/50 |
-| Experiencia | 100 × nivel hasta el 20, luego 150 × nivel; máximo 100 |
-| Atributos | Desde 20, cada punto cuesta 2; la fuerza suma 2 % de daño físico a todos; la resistencia, 0,5 de armadura |
+| Experiencia | 100 × nivel hasta el 20, luego 130 × nivel; máximo 100 |
+| Atributos | Desde 20, cada punto cuesta 2 (el último suelto vale 1 si ya todo está en 20); la fuerza suma 2 % de daño físico a todos; la resistencia, 0,5 de armadura |
 | Especializaciones | Una rama al 10, otra al 25; al 40, maestría sobre una o la tercera rama |
-| Muerte | Real, salvo la primera emboscada de cada zona, las pruebas, los duelos y el primer día. En el camino, huir siempre funciona |
-| Mazmorras | Una mazmorra ya vaciada da el 20 % del oro |
+| Muerte | Real, salvo la primera emboscada de cada zona y de cada ruta, las pruebas, los duelos y el primer día. En el camino, huir funciona si tu táctica contempla retirarte |
+| Mazmorras | Un piso saqueado no da oro en 30 días y después el 10 %; la reputación del jefe es solo la primera vez |
+| Comercio | Comprar o vender mucho mueve el precio local (hasta un 20 %) y se recupera en días; cada caravana se cumple una vez por mundo |
+| Dificultad | Jefes de mundo con vida ×8; la última prueba de maestro con 6.500 de vida |
+| Familia | La mitad de los hijos son mestizos; la gestación depende de la sangre; la realeza pide ser barón; comida 12 cobres al día |
+| Parejas | No hay regla de género para tener descendencia |
 | Viaje rápido | A una ciudad conocida, un día menos |
 | Moneda | Todo se calcula en cobres y se muestra como coronas, lunas y cobres |
 | Cristales | Solo los vende el carromato en Qazhar y Veylmar |
@@ -70,13 +74,19 @@ En el teléfono hay cuatro destinos abajo y una barra con **Dormir** siempre a u
 | Sin conexión | 1 día por cada 2 horas fuera (máximo 14); tus oficios siguen dando algo |
 | Fundar un reino | Duque, 3 tierras, 40 coronas, ejército de 80 o clan fuerte, y reconocimiento |
 
-## De la auditoría, sin aplicar o aplicado de otra forma
+## De las auditorías, sin aplicar o aplicado de otra forma
 
 - Mapa dibujado en SVG propio; no se usaron Azgaar, Inkarnate ni Leaflet para no depender de descargas.
-- Los clientes del mercado compran, pero no traen objetos propios ni hay subastas; los precios entre ciudades oscilan solos.
-- Sin secretos por personaje ni medición de uso del tutorial.
-- Sin protección contra mala suerte en combate (M27) y sin kraken adulto aparte del Leviatán.
-- Varias funciones se siguen ampliando por orden de carga (M25) y la pantalla se redibuja entera (B3).
+- La plaza no cabe en una sola pantalla: sigue habiendo que desplazarse.
+- El viaje rápido sigue ahorrando un día, no es instantáneo.
+- Religiones: hay renuncia y profanación; no romper juramentos ni matar sacerdotes.
+- El combate sigue sin decisiones durante la pelea y los enemigos corrientes no tienen habilidades propias.
+- La guía sigue en 8 pasos (ahora rotulados en 3 actos) y la creación en 10.
+- Los clientes del mercado compran, pero no traen objetos propios ni hay subastas.
+- Los vecinos no viajan por su cuenta salvo por su ambición o al independizarse.
+- Sin secretos por personaje ni medición de uso del tutorial; sin protección contra mala suerte; sin kraken adulto aparte del Leviatán.
+- Los gremios de oficios no tienen sede ni misiones; alquimista y joyero no tienen nodo propio; el ciervo blanco no es criatura y las bestias domadas no se equipan.
+- Varias funciones se siguen ampliando por orden de carga, el rival de los duelos comparte una ranura y la pantalla se redibuja entera.
 
 ## Estructura y pruebas
 

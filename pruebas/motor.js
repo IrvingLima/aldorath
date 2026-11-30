@@ -348,7 +348,7 @@ prueba('familia, estatus, reino y herencia', () => {
   assert.ok(L.comprarCasa(s));
   for (let i = 0; i < 40 && !p.embarazo; i += 1) L.buscarHijo(s, rng);
   assert.ok(p.embarazo);
-  W.pasarDias(s, 100, rng);
+  W.pasarDias(s, 200, rng);
   const hijo = L.hijos(s, p.personaId)[0];
   assert.ok(hijo && hijo.razas.length >= 1 && hijo.apellido === p.apellido);
   p.menores.push('thessa');
@@ -456,6 +456,7 @@ prueba('el reloj, el cansancio, los horarios y la edad', () => {
   assert.strictEqual(p.fatiga, 0);
   assert.ok(T.abierto(s, 'mercado') && !T.abierto(s, 'arena') && !T.abierto(s, 'taberna'));
   assert.strictEqual(T.esperarApertura(s, 'taberna'), 5);
+  p.cobre = 5000;
   W.pasarDias(s, 10, rng);
   assert.strictEqual(T.edad(s), 25);
   assert.ok(D.climas[T.clima(s, 'Qazhar')]);
@@ -583,7 +584,7 @@ prueba('balance de la auditoría', () => {
   const s = partida('mago');
   const p = s.personaje;
   assert.strictEqual(P.xpParaSubir(6), 600);
-  assert.strictEqual(P.xpParaSubir(30), 4500);
+  assert.strictEqual(P.xpParaSubir(30), 3900);
   p.stats.fuerza = 20;
   p.puntosLibres = 1;
   assert.ok(!P.subirStat(p, 'fuerza'), 'desde 20 cuesta dos');
@@ -614,9 +615,10 @@ prueba('técnicas: equipar, practicar, maestros y tratados', () => {
   curar(p);
   s.mundo.hora = 16;
   assert.strictEqual(Q.estudiar(s, m.nombre, 'ascua_viva', rng).resultado, 'victoria');
-  assert.ok(Q.conocidas(p).length === 4 && Q.equipadas(p).length === 3);
+  assert.ok(Q.conocidas(p).length === 4 && Q.equipadas(p).length === 4);
+  p.ramas.push(D.ramas.mago[0].id);
   const fuera = () => Q.conocidas(p).find((h) => !Q.equipadas(p).some((e) => e.id === h.id)).id;
-  assert.ok(!Q.equipar(p, fuera()), 'solo tres');
+  assert.ok(!Q.equipar(p, fuera()), 'solo cuatro');
   assert.ok(Q.equipar(p, Q.equipadas(p)[0].id) && Q.equipar(p, fuera()));
   const antes = Q.conocidas(p).find((x) => x.id === 'brasa_encadenada');
   Q.practicar(s, 'brasa_encadenada', 40);
@@ -670,6 +672,9 @@ prueba('mercado y comercio', () => {
   assert.ok(p.resumenComercio.includes('Resultado'));
   const caravana = M.CARAVANAS[0];
   p.ciudad = caravana.desde;
+  p.repGremio = 600;
+  p.nivel = Math.max(p.nivel, 12);
+  p.cobre += 1000;
   assert.ok(M.aceptarCaravana(s, caravana.id));
   p.carga[caravana.mercancia] = caravana.n;
   p.ciudad = caravana.hasta;
@@ -709,6 +714,101 @@ prueba('primer día guiado, mundo vivo y decisiones', () => {
   assert.ok(A.extras.decidir(d, 'sucesion', 1));
   assert.ok(G.gobernante(d, 'Aldenmar').includes('Pretendiente'));
   assert.ok(G.profanar(d, 'aldor') && d.personaje.maldicion === 90);
+});
+
+prueba('re-auditoría: mazmorra saqueada, comercio y caravanas', () => {
+  const s = dios('guerrero');
+  const p = s.personaje;
+  const m = D.mazmorras.find((x) => x.id === 'tumba_aldor');
+  p.ciudad = m.ciudad;
+  p.repGremio = 20000;
+  p.nivel = 80;
+  const bajar = () => { assert.ok(W.entrar(s, m.id)); curar(p); const r = W.bajar(s, rng); assert.strictEqual(r.resultado, 'victoria'); W.salir(s); return r.paga; };
+  const primera = bajar();
+  assert.ok(primera > 1000);
+  assert.strictEqual(bajar(), 0, 'salir sin matar al jefe no deja el piso intacto');
+  s.mundo.dia += 31;
+  assert.ok(bajar() < primera * 0.2);
+  p.ciudad = 'Qazhar';
+  p.carga = {};
+  const antes = W.precios(s, 'especias').compra;
+  W.comerciar(s, 'especias', 30);
+  assert.ok(W.precios(s, 'especias').compra > antes, 'comprar mueve el precio');
+  const z = partida('mago', { ciudad: 'Kordal' });
+  assert.ok(Object.keys(z.personaje.precios).length >= 2, 'se conocen precios vecinos');
+  assert.ok(A.mercado.impedimento(z, A.mercado.CARAVANAS[0]).includes('rango'));
+  s.mundo.caravanas.sal_norte = 1;
+  assert.ok(A.mercado.impedimento(s, A.mercado.CARAVANAS[0]));
+});
+
+prueba('re-auditoría: familia, muerte y parentesco', () => {
+  const s = dios('guerrero');
+  const p = s.personaje;
+  const yo = s.mundo.personas[p.personaId];
+  const x = soltero(s);
+  p.afinidad[x.id] = 100;
+  assert.ok(L.emparejar(s, x.id) && L.casar(s));
+  L.morirNPC(s, x, 'en una prueba');
+  assert.ok(p.pareja === null && !p.casado && yo.pareja === null, 'sin matrimonio zombi');
+  assert.ok(!L.emparejar(s, x.id) && !L.puedeTenerHijo(s));
+  const y = soltero(s);
+  p.afinidad[y.id] = 100;
+  assert.ok(L.emparejar(s, y.id), 'se puede rehacer la vida');
+  p.embarazo = { dias: 1, con: 'nadie' };
+  W.pasarDias(s, 0, rng);
+  J.pasarHoras(s, 30);
+  assert.strictEqual(s.personaje.embarazo, null, 'el parto sin pareja no rompe');
+  // Parentesco a dos generaciones.
+  const hacer = (padres) => L.crearPersona(s, { nombre: `K${s.mundo.siguienteId}`, razas: ['humano'], clase: 'mago', ciudad: p.ciudad, nacido: s.mundo.dia - 3000, padres });
+  const abuelo = hacer([]);
+  const a = hacer([abuelo.id]);
+  const b = hacer([abuelo.id]);
+  const hijoA = hacer([a.id]);
+  const hijoB = hacer([b.id]);
+  assert.ok(L.sonParientes(s, a, hijoB) && L.sonParientes(s, hijoA, hijoB) && L.sonParientes(s, abuelo, hijoA) && !L.sonParientes(s, x, y));
+  // Realeza: pide estatus.
+  const noble = Object.values(s.mundo.personas).find((q) => q.realeza && !q.muerto && !q.pareja);
+  p.pareja = null; p.estatus = 0; p.afinidad[noble.id] = 100;
+  assert.ok(!L.emparejar(s, noble.id));
+  // Heredero vivo.
+  p.companeros = [{ id: abuelo.id, lealtad: 90 }, { id: a.id, lealtad: 50 }];
+  abuelo.muerto = s.mundo.dia;
+  const sinHijos = { ...p, personaId: 'ninguno' };
+  assert.strictEqual(L.heredero(s, sinHijos).id, a.id);
+  // La sentencia se cumple sin dormir.
+  p.sentencia = 'murió de prueba';
+  assert.ok(J.cumplirSentencia(s) && s.personaje === null);
+});
+
+prueba('re-auditoría: nombres sin repetir y partidas rotas', () => {
+  const s = partida('mago');
+  const fijo = () => 0.3;
+  const usados = new Set();
+  for (let i = 0; i < 150; i += 1) {
+    const n = A.bautizar('Aldenmar', fijo, D.nombres.humano, usados).nombre;
+    assert.ok(!usados.has(n), n);
+    usados.add(n);
+  }
+  Object.keys(D.ciudades).forEach((c) => {
+    const nombres = Object.values(s.mundo.personas).filter((q) => !q.muerto && q.ciudad === c).map((q) => q.nombre);
+    assert.strictEqual(new Set(nombres).size, nombres.length, c);
+  });
+  const roto = (cambio) => { const z = JSON.parse(JSON.stringify(s)); cambio(z); return z; };
+  [
+    (z) => { z.personaje.arma = { id: 'pocion', durabilidad: 10 }; },
+    (z) => { z.mundo.guerras = [null]; },
+    (z) => { z.mundo.personas.n1 = { id: 'n1', nombre: 'Rota' }; },
+    (z) => { z.personaje.expedicion = { id: 'noexiste', piso: 0 }; },
+    (z) => { z.personaje.acompanante = 5; },
+    (z) => { z.personaje.embarazo = { dias: 3, con: 'nadie' }; },
+  ].forEach((cambio, i) => {
+    assert.strictEqual(J.validar(roto(cambio)), false, `rechaza ${i}`);
+    const arreglada = J.migrar(roto(cambio));
+    assert.ok(J.validar(arreglada), `repara ${i}`);
+    J.pasarHoras(arreglada, 30);
+  });
+  const viejo = roto((z) => { z.version = 4; z.personaje.nombre = 'Valdor'; });
+  assert.strictEqual(J.migrar(viejo).personaje.nombre, 'Valdor');
 });
 
 console.log(`Pruebas del motor: OK (${grupos} grupos)`);

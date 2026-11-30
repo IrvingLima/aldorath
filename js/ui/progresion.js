@@ -64,7 +64,7 @@
         ${boton('entregar', r.id, 'Entregar y aprender', puede)}`;
     } else {
       control = `${r.maestra ? `<label>Nombre del arma<input type="text" maxlength="40" id="nombre-${r.id}" placeholder="Ponle nombre"></label>` : ''}
-        <div class="fila">${boton('fabricar', r.id, 'Fabricar', veces > 0)}${apilable ? boton('fabricar5', r.id, `Lote de ${Math.min(5, veces) || 5}`, veces > 1) : ''}</div>`;
+        <div class="fila">${boton('fabricar', r.id, 'Fabricar', veces > 0, '', 'Te faltan materiales')}${apilable ? boton('fabricar5', r.id, `Lote de ${Math.min(5, veces) || 5}`, veces > 1) : ''}</div>`;
     }
     return `<article class="cartel${nivelOk && sabe ? '' : ' cerrada'}">
       <header><h3>${r.maestra ? `Obra maestra: ${o.nombre}` : o.nombre}</h3></header>

@@ -90,7 +90,7 @@
     const t = per.tactica;
     const select = (campo, valores) => `<select data-cambio="tactica" data-valor="${campo}">${valores.map(([v, texto]) => `<option value="${v}" ${t[campo] === v ? 'selected' : ''}>${texto}</option>`).join('')}</select>`;
     const orden = (id) => D.rangos.findIndex((r) => r.id === id);
-    const contratos = J.misionesVisibles(s).slice().sort((a, b) => orden(b.rango) - orden(a.rango)).map((m) => {
+    const contratos = J.misionesVisibles(s).slice().sort((a, b) => orden(a.rango) - orden(b.rango)).map((m) => {
       const cerrada = m.soloNoche && s.mundo.tramo !== 2;
       const escala = m.peligro || D.rangos.find((r) => r.id === m.rango).peligro;
       return `<article class="cartel${m.unica ? ' unica' : ''}"><header><span class="sello">${m.rango}</span><h3>${m.nombre}</h3></header>
@@ -149,13 +149,14 @@
         ${U.barra('xp', Math.max(0, af), 100, `Afinidad ${af}`)}
         <p></p><dl><dt>Quiere</dt><dd>${metas ? D.ambiciones[x.ambicion].texto.replace(/^quiere /, '') : 'Aún no te lo ha contado'}</dd>
           <dt>Pareja</dt><dd>${pareja ? nombre(pareja) : 'Nadie'}</dd>
+          ${x.herencia ? `<dt>En la sangre</dt><dd>${Object.entries(x.herencia).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => `${D.stats.find((q) => q[0] === k)[1]} ${v}`).join(' · ')}</dd>` : ''}
           <dt>Gremio</dt><dd>Rango ${V.rangoDe(x)}${x.taller ? ' · tiene taller propio' : ''}</dd>
           ${amigos.length ? `<dt>Vínculos</dt><dd>${amigos.join('; ')}</dd>` : ''}
           ${x.recuerdos && x.recuerdos.length ? `<dt>Recuerda</dt><dd>${x.recuerdos.slice(0, 3).map((r) => r.texto).join(' ')}</dd>` : ''}</dl>
         ${noble ? '<p class="alerta">Solo recibe a barones o más.</p>' : ''}
         ${edad < 14 ? '<p class="tenue">Es una criatura todavía.</p>' : `<h4>Conversar (1 hora)</h4><div class="fila">${tema('metas', 'Sus sueños', !noble)}${tema('rumores', 'Rumores', !noble)}${tema('consejo', 'Pedir consejo', !noble)}</div>
         <h4>Estrechar lazos</h4><div class="fila">${trato('charlar', 'Charlar')}${trato('regalar', 'Regalar')}${trato('cita', 'Cita')}
-          ${!per.pareja && !x.pareja && !familia && edad >= 18 ? boton('emparejar', x.id, 'Pedir ser pareja', af >= 60) : ''}</div>
+          ${!per.pareja && !x.pareja && !L.sonParientes(s, s.mundo.personas[per.personaId], x) && edad >= 18 ? boton('emparejar', x.id, 'Pedir ser pareja', af >= 60 && !noble, '', noble ? 'Pide ser barón o más' : 'Pide afinidad 60') : ''}</div>
         <h4>Aventura</h4><div class="fila">${boton('retar', x.id, 'Duelo amistoso', !noble && V.puedeHablar(s, x.id, 'duelo') && edad >= 16 && per.pv >= P.pvMax(per) * 0.3)}
           ${tema('acompanar', 'Pedir que te acompañe hoy', af >= 35 && !companero)}
           ${companero ? boton('despedir', x.id, 'Despedir') : x.realeza ? '' : boton('companero', x.id, familia ? 'Viajar juntos' : `Contratar · ${P.dinero(L.sueldo(x) * 20)}`, af >= 20 && per.companeros.length < 2 && (familia || per.cobre >= L.sueldo(x) * 20))}</div>`}`;

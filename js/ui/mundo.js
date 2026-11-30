@@ -14,7 +14,7 @@
 
   // Aplica el resultado de cualquier acción del motor: pelea, mensaje o aviso.
   U.resolver = async function (r, exito) {
-    if (r === null || r === false || r === undefined) {
+    if (r === null || r === false || r === undefined || r === 0) {
       U.avisar('Ahora no es posible. Revisa los requisitos, el dinero o tu vida.');
       return undefined;
     }
@@ -97,19 +97,20 @@
   vistas.mazmorras = () => {
     const s = U.estado;
     const per = p();
-    if (per.expedicion) {
-      const m = D.mazmorras.find((x) => x.id === per.expedicion.id);
+    const m = per.expedicion && D.mazmorras.find((x) => x.id === per.expedicion.id);
+    if (m) {
       const final = per.expedicion.piso >= m.salas.length;
       const grupo = final ? [m.jefe] : m.salas[per.expedicion.piso];
       return panel(m.nombre, `<p>${m.texto}</p><p><strong>${final ? 'Sala final' : `Piso ${per.expedicion.piso + 1} de ${m.salas.length}`}</strong>: te esperan ${grupo.map((e) => D.enemigos[e].nombre).join(', ')}.</p>
         <p class="tenue">La vida y el maná no se recuperan entre pisos. Puedes usar pociones desde el inventario.</p>
+        ${W.restos(s, m, per.expedicion.piso) === 1 ? '' : `<p class="alerta">${W.restos(s, m, per.expedicion.piso) ? 'Este piso ya fue saqueado: solo quedan restos.' : 'Piso saqueado hace menos de un mes: aquí no queda oro.'}</p>`}
         <div class="fila">${boton('bajar', '', final ? 'Entrar en la sala final' : 'Bajar', true, 'principal')}${boton('salir', '', 'Salir de la mazmorra')}</div>`, true);
     }
     return panel('Mazmorras de Aldorath', `<div class="tablon">${D.mazmorras.map((m) => {
       const aqui = m.ciudad === per.ciudad;
       const tesoro = s.mundo.jefesMuertos[`mazmorra:${m.id}`];
       return `<article class="cartel"><header><span class="sello">${m.rango}</span><h3>${m.nombre}</h3></header><p>${m.texto}</p>
-        <p class="datos">${m.ciudad} · ${m.salas.length} pisos y sala final<br>${tesoro ? `Tesoro tomado por ${esc(tesoro.por)}` : `Tesoro: ${D.objetos[m.premio].nombre}`}</p>
+        <p class="datos">${m.ciudad} · ${m.salas.length} pisos y sala final<br>${tesoro ? `Tesoro tomado por ${esc(tesoro.por)}` : `Tesoro: ${D.objetos[m.premio].nombre}`}${(s.mundo.saqueo[m.id] || []).some((d) => s.mundo.dia - d < W.ENFRIAMIENTO) ? '<br>Saqueada hace poco' : ''}</p>
         ${boton('entrar', m.id, aqui ? 'Entrar' : 'Lejos de aquí', aqui, 'principal')}</article>`;
     }).join('')}</div><p class="tenue">Requisito para entrar: tu rango puede ser, como mucho, uno inferior al de la mazmorra.</p>`, true);
   };
@@ -129,8 +130,8 @@
         muerto ? '' : boton('jefeMundo', j.id, presente ? (per.ciudad === j.ciudad ? 'Ir a la cacería' : 'Está lejos') : 'Aún no', presente && per.ciudad === j.ciudad, 'principal'));
     });
     return `${panel('Arena', `<p class="tenue">Los duelos no son a muerte. Solo en las capitales.</p>${lista([
-      linea('Duelo', `Victorias: ${per.arena.victorias}`, boton('duelo', '', 'Pelear', capital)),
-      linea('Torneo semanal', `Cada 7 días (hoy es el día ${s.mundo.dia}). Tres rondas. Ganados: ${per.arena.torneos}`, boton('torneo', '', 'Inscribirse', W.hayTorneo(s))),
+      linea('Duelo', `Victorias: ${per.arena.victorias}`, boton('duelo', '', 'Pelear', capital && per.pv >= P.pvMax(per) * 0.3, '', capital ? 'Estás demasiado herido' : 'Solo en capitales')),
+      linea('Torneo semanal', `Cada 7 días (hoy es el día ${s.mundo.dia}). Tres rondas. Ganados: ${per.arena.torneos}`, boton('torneo', '', 'Inscribirse', W.hayTorneo(s) && per.pv >= P.pvMax(per) * 0.5, '', !capital ? 'Solo en capitales' : !W.hayTorneo(s) ? 'Hoy no hay torneo' : 'Pide media vida')),
     ])}`)}
     ${panel('Guerra', lista(s.mundo.guerras.map((g, i) => ({ g, i })).filter(({ g }) => W.guerrasAqui(s).includes(g)).map(({ g, i }) => linea(`${g.a} contra ${g.b}`, `Combatirás por ${D.ciudades[per.ciudad].reino}.`, boton('guerra', i, 'Ir al frente'))), 'Aquí no hay guerra.'))}
     ${panel('Jefes de mundo', `<p class="tenue">Otros tres cazadores pelean a tu lado, pero la muerte es real.</p>${lista(jefes)}`, true)}`;

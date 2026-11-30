@@ -101,7 +101,7 @@
     p.bendiciones = p.bendiciones.filter((x) => x !== id);
     p.maldicion = 60;
     p.pv = Math.min(p.pv, P.pvMax(p));
-    J.diario(s, `Renuncias a ${mayor(id).nombre}. Cae sobre ti su desfavor.`);
+    J.diario(s, `Renuncias a ${mayor(id)?.nombre || id}. Cae sobre ti su desfavor.`);
     return true;
   };
 
@@ -230,7 +230,8 @@
     if (!c || p.ciudad !== c.sede || c.miembros.length >= S.cupo(c) || p.cobre < S.costoRecluta(c)) return null;
     p.cobre -= S.costoRecluta(c);
     const raza = Object.keys(D.nombres)[Math.floor(rng() * 7)];
-    const nombre = D.nombres[raza][Math.floor(rng() * D.nombres[raza].length)];
+    const ya = new Set(c.miembros.map((m) => m.nombre).concat(p.nombre));
+    const nombre = A.bautizar(D.ciudades[c.sede].reino, rng, D.nombres[raza], ya).nombre;
     const m = { nombre, raza, oficio: oficiosRecluta[Math.floor(rng() * oficiosRecluta.length)], poder: 3 + Math.floor(rng() * 8) + c.base * 2 };
     c.miembros.push(m);
     J.pasarHoras(s, 2);

@@ -117,8 +117,8 @@
   P.NIVEL_MAX = 100;
   P.xpParaSubir = (nivel) => {
     if (nivel <= 20) return 100 * nivel;
-    if (nivel >= 90) return 17325;
-    return 150 * nivel;
+    if (nivel >= 90) return 11700;
+    return 130 * nivel;
   };
 
   // Devuelve cuántos niveles se ganaron.
@@ -141,7 +141,11 @@
   };
 
   P.TOPE_SUAVE = 20;
-  P.costoStat = (p, id) => (p.stats[id] >= P.TOPE_SUAVE ? 2 : 1);
+  // Si ya no queda ningún atributo barato, el último punto suelto vale por dos.
+  P.costoStat = (p, id) => {
+    if (p.stats[id] < P.TOPE_SUAVE) return 1;
+    return p.puntosLibres === 1 && Object.values(p.stats).every((v) => v >= P.TOPE_SUAVE) ? 1 : 2;
+  };
   P.subirStat = function (p, id) {
     if (!(id in p.stats) || p.puntosLibres < P.costoStat(p, id)) return false;
     const costo = P.costoStat(p, id);

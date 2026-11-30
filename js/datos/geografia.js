@@ -58,7 +58,7 @@
   // ───── Rangos ─────
   const rango = (id, rep, peligro, nivel) => ({ id, rep, peligro, nivel });
   D.rangos = [rango('F', 0, 1.15, 1), rango('E', 50, 1.5, 3), rango('D', 180, 1.35, 6), rango('C', 450, 1.6, 10),
-    rango('B', 1500, 1.7, 17), rango('A', 3500, 1, 26), rango('S', 7000, 1, 36), rango('SS', 12000, 1, 50)];
+    rango('B', 1500, 1.7, 17), rango('A', 3500, 1.7, 26), rango('S', 7000, 1.7, 36), rango('SS', 12000, 1.7, 50)];
 
   // ───── Equipo de rango alto (nunca se queda estancado) ─────
   const tiposArma = ['espada', 'baston', 'daga', 'maza', 'arco', 'ballesta', 'guanteletes'];
@@ -125,7 +125,7 @@
       nombre, rango: r, region, debilidad, pv: Math.round(f.pv * (x.pv || 1)),
       dano: f.dano.map((d) => Math.round(d * (x.dano || 1))), armadura: Math.round(f.armadura * (x.armadura ?? 1)),
       agilidad: Math.round(f.agilidad * (x.agi || 1)), xp: f.xp, botin,
-      noMuerto: x.noMuerto, arquetipo: x.arquetipo, veneno: x.veneno, domable: x.domable,
+      noMuerto: x.noMuerto, arquetipo: x.arquetipo || (x.agi > 1 ? 'picaro' : 'guerrero'), veneno: x.veneno, domable: x.domable,
     };
   };
   const H = { arquetipo: 'guerrero' };
@@ -202,7 +202,7 @@
   // Grupos: cada enemigo pelea más débil para que el conjunto equivalga al rango.
   D.escalaGrupo = [null, { pv: 1, dano: 1 }, { pv: 0.62, dano: 0.66 }, { pv: 0.45, dano: 0.5 }];
   // Obtenidos con pruebas/calibrar.js y suavizados en los primeros rangos.
-  D.escalaRango = { F: 1.4, E: 1.55, D: 1.8, C: 2.05, B: 1.9, A: 1.9, S: 1.9, SS: 1.95 };
+  D.escalaRango = { F: 1.4, E: 1.55, D: 1.8, C: 1.95, B: 1.9, A: 1.9, S: 1.9, SS: 1.95 };
   const mision = (reino, id, r, nombre, texto, enemigos) => {
     const g = D.escalaGrupo[enemigos.length];
     const k = D.escalaRango[r];
@@ -327,7 +327,7 @@
     const f = D.fuerzaRango.SS;
     D.enemigos[id] = {
       nombre, rango: 'SS', region: D.reinosInfo[D.ciudades[ciudadId].reino].continente, debilidad: extra.debilidad, unico: true,
-      pv: Math.round(f.pv * 6), dano: f.dano.map((x) => Math.round(x * 2)), armadura: f.armadura, agilidad: 20, xp: 8000,
+      pv: Math.round(f.pv * 8), dano: f.dano.map((x) => Math.round(x * 2)), armadura: f.armadura, agilidad: 20, xp: 8000,
       botin: [['trofeo_mundo', 100], ['corazon_bestia', 100]],
     };
     return { id, nombre, ciudad: ciudadId, dia, dura: 10 };
@@ -343,8 +343,8 @@
 
   // ───── Comercio: precio base y ciudades donde abunda (barato) o falta (caro) ─────
   D.mercancias = {
-    grano: { nombre: 'Grano', base: 30, abunda: ['grano', 'comercio'], falta: ['pieles', 'armas', 'especias'] },
-    sal: { nombre: 'Sal', base: 45, abunda: ['pesca', 'comercio'], falta: ['minerales', 'monturas', 'hierbas'] },
+    grano: { nombre: 'Grano', base: 30, abunda: ['grano', 'comercio'], falta: ['pieles', 'armas', 'especias', 'torneos', 'pesca', 'reliquias'] },
+    sal: { nombre: 'Sal', base: 45, abunda: ['pesca', 'comercio'], falta: ['minerales', 'monturas', 'hierbas', 'armaduras'] },
     ron: { nombre: 'Ron', base: 90, abunda: ['ron', 'contrabando'], falta: ['torneos', 'forja'] },
     pieles: { nombre: 'Fardo de pieles', base: 140, abunda: ['pieles', 'monturas'], falta: ['magia', 'especias', 'torneos'] },
     especias: { nombre: 'Especias', base: 260, abunda: ['especias'], falta: ['pieles', 'torneos', 'armaduras'] },

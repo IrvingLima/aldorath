@@ -15,6 +15,26 @@
     p.precios = p.precios || {}; // lo que viste en cada ciudad y cuándo
     p.compras = p.compras || {};
     p.caravana = p.caravana || null;
+    // Cada compra se recuerda por lotes: dónde, cuándo y cuánto.
+    Object.keys(p.compras).forEach((id) => {
+      const c = p.compras[id];
+      if (!Array.isArray(c)) p.compras[id] = c && p.carga && p.carga[id] ? [{ ...c, n: p.carga[id], coste: (p.costes || {})[id] || 0 }] : [];
+    });
+  });
+  A.ganchos.mundo.push((s) => { s.mundo.caravanas = s.mundo.caravanas || {}; });
+  // Antes de salir de casa ya has oído precios de las dos ciudades vecinas.
+  A.ganchos.nacer.push((s, migrando) => {
+    if (migrando) return;
+    const p = s.personaje;
+    const casa = p.ciudad;
+    Object.keys(D.ciudades).filter((c) => c !== casa && !W.porMar(casa, c))
+      .sort((a, b) => W.distancia(casa, a) - W.distancia(casa, b)).slice(0, 2)
+      .forEach((c) => {
+        p.ciudad = c;
+        M.anotarPrecios(s);
+        p.precios[c].rumor = true;
+        p.ciudad = casa;
+      });
   });
 
   // ───── Puestos y tenderos ─────
@@ -35,8 +55,15 @@
 
   M.tendero = function (ciudad, id) {
     const c = A.culturas[D.ciudades[ciudad].reino];
-    const n = mezcla(`${ciudad}:${id}`);
-    return `${c.inicios[n % c.inicios.length]}${c.finales[(n >> 3) % c.finales.length]} ${c.apellidos[(n >> 5) % c.apellidos.length]}`;
+    const usados = new Set();
+    for (const t of M.TIPOS) {
+      let n = mezcla(`${ciudad}:${t.id}`);
+      const pila = () => `${c.inicios[n % c.inicios.length]}${c.finales[(n >> 3) % c.finales.length]}`;
+      for (let i = 0; i < 200 && usados.has(pila()); i += 1) n += 9;
+      usados.add(pila());
+      if (t.id === id) return `${pila()} ${c.apellidos[(n >> 5) % c.apellidos.length]}`;
+    }
+    return '';
   };
   M.puestos = function (s) {
     const ciudad = s.personaje.ciudad;
@@ -58,6 +85,17 @@
   const abierto = (s, id) => M.puestos(s).find((x) => x.id === id && x.abierto);
 
   // Surtido: lo fijo del oficio, la pieza rara de la semana y lo que traiga el camino.
+  // Lo que cada ciudad hace mejor: siempre a la venta allí y un diez por ciento más barato.
+  M.PROPIOS = {
+    torneos: ['armero', ['escudo']], armaduras: ['peletero', ['cuero_reforzado']], comercio: ['cacharrero', ['guiso', 'alforjas']],
+    forja: ['armero', ['lingote_hierro']], minerales: ['cacharrero', ['hierro', 'carbon']], magia: ['botica', ['eter']], hierbas: ['botica', ['flor_luna', 'hierba']],
+    especias: ['botica', ['elixir_mente']], pieles: ['peletero', ['piel', 'capa_viaje']], armas: ['armero', ['veneno_filo']], contrabando: ['cacharrero', ['elixir_agilidad']],
+    ron: ['cacharrero', ['caldo']], pesca: ['cacharrero', ['ahumado', 'pescado']], grano: ['cacharrero', ['banquete']], monturas: ['peletero', ['alforjas']], reliquias: ['librero', ['sello']],
+  };
+  M.propios = (ciudad, id) => {
+    const x = M.PROPIOS[D.ciudades[ciudad].especialidad];
+    return x && x[0] === id ? x[1].filter((o) => D.objetos[o]) : [];
+  };
   M.surtido = function (s, id) {
     const p = s.personaje;
     const ciudad = p.ciudad;
@@ -95,7 +133,9 @@
       // §8: los cristales solo se venden a ciertos mercaderes.
       if (['Qazhar', 'Veylmar'].includes(ciudad)) lote.unshift('cristal');
     }
-    return [...new Set([...fijo, ...lote, ...unico])].map((x) => ({ id: x, unico: unico.includes(x), precio: M.precioCompra(s, x) }));
+    const propios = M.propios(ciudad, id).filter((x) => D.objetos[x].clase !== 'armadura' || sirve(x));
+    return [...new Set([...propios, ...fijo, ...lote, ...unico])]
+      .map((x) => ({ id: x, unico: unico.includes(x) && !propios.includes(x), propio: propios.includes(x), precio: Math.round(M.precioCompra(s, x) * (propios.includes(x) ? 0.9 : 1)) }));
   };
 
   M.precioCompra = function (s, id) {
@@ -170,6 +210,23 @@
     const frase = nivel === 2 ? '«Me has pillado generoso.»' : nivel === 1 ? '«Hecho. Pero solo por ser tú.»' : '«Trato cerrado.»';
     return { hecho: true, total, texto: `${o.tendero}: ${frase} Cobras ${P.dinero(total)}.` };
   };
+  const enPlaza = (id) => D.objetos[id] && (D.objetos[id].clase === 'material' || D.objetos[id].clase === 'consumible');
+  M.precioRapido = (s, id, i = 0) => Math.max(1, Math.round(P.precioVenta(s.personaje, id) * 0.9 * (M.demanda(s) === id ? 1.5 : 1) * Math.max(0.5, 1 - (saturado(s, id) + i) * 0.04)));
+  M.venderRapido = function (s, id, cantidad) {
+    const p = s.personaje;
+    const n = Math.min(cantidad, p.mochila[id] || 0);
+    if (!enPlaza(id)) return P.vender(p, id, cantidad);
+    if (n <= 0) return 0;
+    let total = 0;
+    for (let i = 0; i < n; i += 1) {
+      total += M.precioRapido(s, id);
+      s.mundo.saturacion[`${p.ciudad}:${id}`] = saturado(s, id) + 1;
+    }
+    P.agregar(p, id, -n);
+    p.cobre += total;
+    p.ventas[id] = (p.ventas[id] || 0) + n;
+    return total;
+  };
   // Con tres ventas ya intuyes cuánto vale de verdad.
   M.pista = (p, id) => ((p.ventas[id] || 0) >= 3 ? `Precio justo aproximado: ${P.dinero(P.precioVenta(p, id))}` : '');
   A.ganchos.dia.push((s) => {
@@ -184,6 +241,11 @@
     const p = s.personaje;
     p.precios[p.ciudad] = { dia: s.mundo.dia, v: Object.fromEntries(Object.keys(D.mercancias).map((id) => [id, W.precios(s, id).venta])) };
   };
+  // Un viaje de comercio cuesta ida y vuelta: pasajes y cinco cobres por día de camino.
+  M.costeViaje = function (p, origen, destino) {
+    const r = W.ruta({ ...p, ciudad: origen }, destino);
+    return { pasaje: r.pasaje * 2, dias: r.dias * 2, total: r.pasaje * 2 + r.dias * 2 * 5 };
+  };
   // Para cada mercancía: lo que cuesta aquí y la mejor venta que conoces.
   M.rutas = function (s) {
     const p = s.personaje;
@@ -192,13 +254,16 @@
       let mejor = null;
       Object.entries(p.precios).forEach(([ciudad, dato]) => {
         if (ciudad === p.ciudad || !D.ciudades[ciudad]) return;
-        const ruta = W.ruta(p, ciudad);
-        const unidades = Math.min(W.capacidad(p) - W.cargaActual(p), Math.floor(Math.max(0, p.cobre - ruta.pasaje) / aqui.compra));
+        const viaje = M.costeViaje(p, p.ciudad, ciudad);
+        // Nunca se vacía la bolsa en una sola carga: como mucho siete de cada diez cobres.
+        const unidades = Math.max(0, Math.min(W.capacidad(p) - W.cargaActual(p), Math.floor((p.cobre * 0.7 - viaje.pasaje) / aqui.compra)));
+        // Mover mucho género mueve el precio en las dos plazas.
+        const roce = Math.min(0.15, (Math.max(0, unidades - 1) / 2) * W.PRESION);
         const margen = dato.v[id] - aqui.compra;
-        const gasto = ruta.pasaje + ruta.dias * Math.round(J.COSTO_POSADA * 0.4 + 5);
-        const neto = margen * unidades - gasto;
-        const porDia = Math.round(neto / Math.max(1, ruta.dias));
-        if (!mejor || porDia > mejor.porDia) mejor = { ciudad, venta: dato.v[id], dia: dato.dia, margen, unidades, gasto, neto, porDia, dias: ruta.dias };
+        const gasto = viaje.total;
+        const neto = Math.round((dato.v[id] * (1 - roce) - aqui.compra * (1 + roce)) * unidades - gasto);
+        const porDia = Math.round(neto / Math.max(1, viaje.dias));
+        if (!mejor || porDia > mejor.porDia) mejor = { ciudad, venta: dato.v[id], dia: dato.dia, rumor: dato.rumor, margen, unidades, gasto, neto, porDia, dias: viaje.dias };
       });
       return { id, nombre: g.nombre, compra: aqui.compra, vende: aqui.venta, tienes: p.carga[id] || 0, mejor };
     });
@@ -209,7 +274,7 @@
       const r = buenas[0];
       return {
         id: r.id, ciudad: r.mejor.ciudad,
-        texto: `Compra ${r.mejor.unidades} de ${r.nombre.toLowerCase()} a ${P.dinero(r.compra)} y véndelo en ${r.mejor.ciudad} (a ${P.dinero(r.mejor.venta)} según lo viste hace ${s.mundo.dia - r.mejor.dia} días). Descontando ${P.dinero(r.mejor.gasto)} de viaje, la ganancia rondaría ${P.dinero(r.mejor.neto)}: ${P.dinero(Math.max(0, r.mejor.porDia))} por día.`,
+        texto: `Compra ${r.mejor.unidades} de ${r.nombre.toLowerCase()} a ${P.dinero(r.compra)} y véndelo en ${r.mejor.ciudad} (a ${P.dinero(r.mejor.venta)} según ${r.mejor.rumor ? 'lo que se cuenta' : 'lo viste'} hace ${s.mundo.dia - r.mejor.dia} días). Descontando ${P.dinero(r.mejor.gasto)} de ida y vuelta, la ganancia rondaría ${P.dinero(r.mejor.neto)}: ${P.dinero(Math.max(0, r.mejor.porDia))} por día.`,
       };
     }
     if (Object.keys(s.personaje.precios).length < 2) {
@@ -223,32 +288,63 @@
   W.comerciar = function (s, id, cantidad) {
     const p = s.personaje;
     if (cantidad > 0) {
+      const antes = p.cobre;
       const n = comerciar(s, id, cantidad);
-      if (n > 0) p.compras[id] = { ciudad: p.ciudad, dia: s.mundo.dia };
+      if (n > 0) (p.compras[id] = p.compras[id] || []).push({ ciudad: p.ciudad, dia: s.mundo.dia, n, coste: (antes - p.cobre) / n });
       return n;
     }
-    const coste = (p.costes || {})[id] || 0;
-    const venta = W.precios(s, id).venta;
+    const antes = p.cobre;
     const n = comerciar(s, id, cantidad);
-    if (n < 0 && p.compras[id]) {
-      const u = -n;
-      const origen = p.compras[id];
-      const viaje = origen.ciudad === p.ciudad ? 0 : (D.ciudades[origen.ciudad] ? W.ruta({ ...p, ciudad: origen.ciudad }, p.ciudad).pasaje : 0) + (s.mundo.dia - origen.dia) * 5;
-      p.resumenComercio = `Compraste ${u} de ${D.mercancias[id].nombre.toLowerCase()} en ${origen.ciudad} por ${P.dinero(Math.round(coste * u))}; vendes en ${p.ciudad} por ${P.dinero(venta * u)}; gastos de viaje ${P.dinero(viaje)}. Resultado: ${venta * u - coste * u - viaje >= 0 ? '+' : '−'}${P.dinero(Math.abs(Math.round(venta * u - coste * u - viaje)))}.`;
+    if (n < 0) {
+      // Se vende primero lo que se compró antes.
+      const lotes = p.compras[id] || [];
+      const usados = [];
+      let faltan = -n;
+      while (faltan > 0 && lotes.length) {
+        const l = lotes[0];
+        const u = Math.min(faltan, l.n);
+        usados.push({ ...l, n: u });
+        l.n -= u;
+        faltan -= u;
+        if (!l.n) lotes.shift();
+      }
+      if (!lotes.length) delete p.compras[id];
+      if (usados.length) {
+        const cobrado = p.cobre - antes;
+        const unidades = usados.reduce((t, l) => t + l.n, 0);
+        const ingreso = Math.round(cobrado * (unidades / -n));
+        const coste = Math.round(usados.reduce((t, l) => t + l.n * l.coste, 0));
+        const viaje = Math.max(0, ...usados.filter((l) => l.ciudad !== p.ciudad && D.ciudades[l.ciudad]).map((l) => M.costeViaje(p, l.ciudad, p.ciudad).total));
+        const origen = usados.map((l) => `${l.n} en ${l.ciudad} (día ${l.dia})`).join(' y ');
+        const total = ingreso - coste - viaje;
+        p.resumenComercio = `Compraste ${D.mercancias[id].nombre.toLowerCase()}: ${origen}, por ${P.dinero(coste)}; vendes en ${p.ciudad} por ${P.dinero(ingreso)}; ida y vuelta ${P.dinero(viaje)}. Resultado: ${total >= 0 ? '+' : '−'}${P.dinero(Math.abs(total))}.`;
+      }
     }
     return n;
   };
 
   // ───── Caravanas con historia: rutas largas con recompensa ─────
   M.CARAVANAS = [
-    { id: 'sal_norte', desde: 'Kordal', hasta: 'Isenvar', mercancia: 'sal', n: 10, deposito: 200, paga: 1600, dias: 25, escena: 'La ballenera Sveina huele a grasa y a prisa: sin sal, la caza de todo un invierno se pudrirá en el muelle.' },
-    { id: 'especias_forja', desde: 'Qazhar', hasta: 'Vorgath', mercancia: 'especias', n: 10, deposito: 900, paga: 6500, dias: 30, escena: 'Un maestro enano jura que su fragua no templa bien desde que su esposa dejó de cocinar con azafrán de Qazhar. Paga lo que haga falta.' },
-    { id: 'seda_trono', desde: 'Ulweth', hasta: 'Aldenmar', mercancia: 'seda_fina', n: 12, deposito: 1800, paga: 12000, dias: 30, escena: 'La coronación vuelve a anunciarse y la regente quiere seda del bosque. Alguien más quiere que no llegue.' },
+    { id: 'sal_norte', rango: 'D', desde: 'Kordal', hasta: 'Isenvar', mercancia: 'sal', n: 10, deposito: 200, paga: 1600, dias: 25, escena: 'La ballenera Sveina huele a grasa y a prisa: sin sal, la caza de todo un invierno se pudrirá en el muelle.' },
+    { id: 'especias_forja', rango: 'C', desde: 'Qazhar', hasta: 'Vorgath', mercancia: 'especias', n: 10, deposito: 900, paga: 6500, dias: 30, escena: 'Un maestro enano jura que su fragua no templa bien desde que su esposa dejó de cocinar con azafrán de Qazhar. Paga lo que haga falta.' },
+    { id: 'seda_trono', rango: 'B', desde: 'Ulweth', hasta: 'Aldenmar', mercancia: 'seda_fina', n: 12, deposito: 1800, paga: 12000, dias: 30, escena: 'La coronación vuelve a anunciarse y la regente quiere seda del bosque. Alguien más quiere que no llegue.' },
   ];
+  // Por qué no se puede aceptar (vacío si se puede).
+  M.impedimento = function (s, c) {
+    const p = s.personaje;
+    const orden = (r) => D.rangos.findIndex((x) => x.id === r);
+    if (s.mundo.caravanas[c.id]) return 'Esa carga ya llegó a su destino';
+    if (p.caravana) return 'Ya llevas una caravana';
+    if (p.ciudad !== c.desde) return `Se contrata en ${c.desde}`;
+    if (orden(P.rango(p)) < orden(c.rango)) return `Pide rango ${c.rango}`;
+    if (W.capacidad(p) - W.cargaActual(p) + (p.carga[c.mercancia] || 0) < c.n) return `Necesitas sitio para ${c.n} en la carga`;
+    if (p.cobre < c.deposito) return 'No te alcanza el depósito';
+    return '';
+  };
   M.aceptarCaravana = function (s, id) {
     const p = s.personaje;
     const c = M.CARAVANAS.find((x) => x.id === id);
-    if (!c || p.caravana || p.ciudad !== c.desde || p.cobre < c.deposito) return false;
+    if (!c || M.impedimento(s, c)) return false;
     p.cobre -= c.deposito;
     p.caravana = { id, limite: s.mundo.dia + c.dias };
     J.diario(s, `Aceptas llevar ${D.mercancias[c.mercancia].nombre.toLowerCase()} a ${c.hasta}.`);
@@ -262,6 +358,8 @@
     if (!p.carga[c.mercancia]) delete p.carga[c.mercancia];
     p.cobre += c.paga + c.deposito;
     p.caravana = null;
+    s.mundo.caravanas[c.id] = s.mundo.dia;
+    delete p.compras[c.mercancia];
     p.hazanas.push(`cumplir la caravana de ${c.hasta}`);
     J.cronica(s, 'hazana', `${p.nombre} cumple la caravana de ${c.desde} a ${c.hasta}.`);
     W.ganarFama(s, W.reinoDe(p.ciudad), 40);

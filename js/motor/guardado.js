@@ -63,12 +63,6 @@
   // Escribe en los dos almacenes y conserva la copia anterior. Lanza solo si fallan ambos.
   G.guardar = async function (s) {
     let guardado = false;
-    if (db) {
-      try {
-        await operar('readwrite', (a) => a.put(s, CLAVE));
-        guardado = true;
-      } catch (e) { /* queda localStorage */ }
-    }
     try {
       const previo = localStorage.getItem(BASE);
       if (previo) {
@@ -77,6 +71,12 @@
       localStorage.setItem(BASE, JSON.stringify(s));
       guardado = true;
     } catch (e) { /* sin espacio o bloqueado */ }
+    if (db) {
+      try {
+        await operar('readwrite', (a) => a.put(s, CLAVE));
+        guardado = true;
+      } catch (e) { /* queda localStorage */ }
+    }
     if (!guardado) throw new Error('No se pudo guardar.');
   };
 

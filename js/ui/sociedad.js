@@ -18,14 +18,18 @@
   act.companero = (v) => U.resolver(L.reclutarCompanero(U.estado, v), 'Se une a tu camino.');
   act.despedir = (v) => U.resolver(L.despedir(U.estado, v), 'Os separáis.');
 
+  const sinBoda = (per, x) => ((per.afinidad[x.id] || 0) < 80 ? 'Pide afinidad 80' : x.ciudad !== per.ciudad ? `Debéis estar en ${x.ciudad}` : x.realeza && per.estatus < L.ESTATUS_REAL ? 'Pide ser barón o más' : per.cobre < L.COSTO_BODA ? 'No te alcanza' : '');
+  const sinHijo = (s, per, x) => (per.embarazo ? 'Ya esperáis uno' : x.ciudad !== per.ciudad ? `Debéis estar en ${x.ciudad}` : !per.casas[per.ciudad] ? `Necesitáis casa en ${per.ciudad}` : per.intentoHijo === s.mundo.dia ? 'Mañana' : '');
   vistas.familia = () => {
     const s = U.estado;
     const per = p();
     const x = per.pareja && L.persona(s, per.pareja);
     const estado = x ? `<p>${per.casado ? 'Matrimonio con' : 'Pareja'}: <strong>${nombre(x)}</strong>, en ${esc(x.ciudad)}. Afinidad ${per.afinidad[x.id] || 0}.</p>
-      <div class="fila">${per.casado ? boton('hijo', '', 'Intentar tener descendencia', L.puedeTenerHijo(s)) : boton('boda', '', `Boda · ${P.dinero(L.COSTO_BODA)}`, (per.afinidad[x.id] || 0) >= 80 && per.cobre >= L.COSTO_BODA && x.ciudad === per.ciudad)}</div>
+      <div class="fila">${per.casado ? boton('hijo', '', 'Intentar tener descendencia', L.puedeTenerHijo(s), '', sinHijo(s, per, x)) : boton('boda', '', `Boda · ${P.dinero(L.COSTO_BODA)}`, !sinBoda(per, x), 'principal', sinBoda(per, x))}</div>
+      ${!per.casado && x.ciudad === per.ciudad ? `<p class="tenue">${L.invitados(s).length ? `Vendrían: ${L.invitados(s).map((q) => esc(q.nombre)).join(', ')}. Cada invitado trae un regalo.` : 'Nadie más de aquí os tiene aprecio suficiente para venir.'}</p>` : ''}
+      ${per.casado && per.boda ? `<p class="escena">${esc(per.boda)}</p>` : ''}
       ${per.embarazo ? `<p>Esperáis descendencia: faltan ${per.embarazo.dias} días.</p>` : ''}
-      <p class="tenue">Para tener hijos: boda, una casa y estar en la misma ciudad.</p>`
+      <p class="tenue">Para tener hijos: boda, una casa en la ciudad donde estáis y un intento al día.</p>`
       : '<p class="tenue">Sin pareja. Conoce gente en Vida → Gente.</p>';
     const companeros = per.companeros.map((c) => {
       const n = L.persona(s, c.id);
@@ -37,7 +41,7 @@
       ${panel('Bestias domadas', lista(bestias, 'Ninguna. Cazadores e invocadores doman con más facilidad.'))}
       ${panel('Árbol familiar', U.arbol(s), true)}`;
   };
-  act.boda = () => U.resolver(L.casar(U.estado), 'Os habéis casado.');
+  act.boda = () => { const ok = L.casar(U.estado); return U.resolver(ok, ok ? `Os habéis casado. ${p().boda}` : ''); };
   act.hijo = () => {
     const r = L.buscarHijo(U.estado);
     return U.resolver(r === null ? null : r ? 'Esperáis descendencia.' : 'Esta vez no.');

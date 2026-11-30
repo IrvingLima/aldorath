@@ -83,8 +83,8 @@
     { id: 'desertores', rango: 'D', nombre: 'Los desertores del vado', texto: 'Cobran peaje con la espada del rey que abandonaron.', enemigos: ['desertor', 'bandido'], tiempo: 2, paga: 420, xp: 105, rep: 28 },
     { id: 'renegado', rango: 'D', nombre: 'El mago sin gremio', texto: 'Quema graneros para probar fórmulas.', enemigos: ['renegado'], tiempo: 1, paga: 300, xp: 80, rep: 22 },
     { id: 'oso', rango: 'D', nombre: 'La osa de la cañada', texto: 'Una bestia enorme ha tomado el paso de los pastores.', enemigos: ['oso'], tiempo: 2, paga: 480, xp: 110, rep: 30 },
-    { id: 'mordek', rango: 'D', nombre: 'La cabeza de Mordek', texto: 'El jefe de los bandidos del camino. La corona ofrece una fortuna.', enemigos: ['mordek', 'bandido'], tiempo: 2, paga: 2200, xp: 300, rep: 90, unica: 'mordek' },
-    { id: 'cripta', rango: 'D', nombre: 'La cripta bajo la capilla', texto: 'Una puerta de la época de Aldor se ha abierto. Algo vigila al otro lado.', enemigos: ['guardian'], tiempo: 2, paga: 3000, xp: 380, rep: 110, unica: 'guardian' },
+    { id: 'mordek', rango: 'D', nombre: 'La cabeza de Mordek', texto: 'El jefe de los bandidos del camino. La corona ofrece una fortuna.', enemigos: ['mordek', 'bandido'], tiempo: 2, paga: 1500, xp: 300, rep: 90, unica: 'mordek' },
+    { id: 'cripta', rango: 'D', nombre: 'La cripta bajo la capilla', texto: 'Una puerta de la época de Aldor se ha abierto. Algo vigila al otro lado.', enemigos: ['guardian'], tiempo: 2, paga: 2000, xp: 380, rep: 110, unica: 'guardian' },
   ];
 
   A.datos.rangos = [

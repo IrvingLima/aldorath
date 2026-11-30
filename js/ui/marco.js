@@ -12,7 +12,7 @@
     gremio: ['Gremio', 'pergamino', 'Contratos firmados con sello de cera.', 'gremio'], mazmorras: ['Mazmorras', 'puerta', 'Lo que Aldor dejó bajo tierra.'], arena: ['Arena y guerra', 'copa', 'Duelos, torneos, frentes y colosos.', 'arena'], historias: ['Historias', 'libro', 'Asuntos que puedes seguir o ignorar.'],
     recolectar: ['Recolectar', 'hoja', 'Lo que la tierra da a quien sabe pedirlo.'], taller: ['Taller', 'yunque', 'Tus manos, tus recetas.', 'taller'],
     familia: ['Familia', 'corazon', 'La sangre, la pareja y quienes te siguen.'], casa: ['Casa', 'casa', 'Un techo propio.'], clan: ['Clan', 'estandarte', 'Un juramento para toda la vida.'], corte: ['Corte', 'corona', 'Títulos, tierras y favores.', 'corte'], reino: ['Reino', 'escudo', 'Tu propia corona.'],
-    mapa: ['Mapa', 'mapa', 'Tres continentes y las Islas Libres.'], calendario: ['Calendario', 'calendario', 'El mundo tiene fechas y no te espera.'], codice: ['Códice', 'libro', 'Todo lo que has descubierto.'], cronica: ['Crónica', 'pergamino', 'Lo que queda cuando alguien ya no está.'],
+    mapa: ['Mapa', 'mapa', 'Tres continentes y nueve reinos.'], calendario: ['Calendario', 'calendario', 'El mundo tiene fechas y no te espera.'], codice: ['Códice', 'libro', 'Todo lo que has descubierto.'], cronica: ['Crónica', 'pergamino', 'Lo que queda cuando alguien ya no está.'],
     ficha: ['Ficha', 'persona', 'Quién eres y en quién te conviertes.'], inventario: ['Inventario', 'mochila', 'Todo lo que cargas.'], partida: ['Partida', 'engranaje', 'Guardado y copias.'],
   };
   U.menu = [

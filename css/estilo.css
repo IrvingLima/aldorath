@@ -295,7 +295,7 @@ button.color:hover:not(:disabled) { filter: brightness(1.2); }
 .desenlace h3 { font-size: var(--t-xl); }
 .desenlace p { margin-inline: auto; }
 .desenlace.derrota { color: var(--perg-100); background: #2c0b10; border: 2px solid var(--carmesi-600); }
-#registro { height: 240px; margin: var(--e-4) 0 0; padding: var(--e-2) var(--e-3); overflow: auto; list-style: none; font: var(--t-s)/1.6 var(--f-dato); background: var(--carbon-950); border-radius: var(--radio); }
+#registro { height: clamp(240px, 40vh, 360px); margin: var(--e-4) 0 0; padding: var(--e-2) var(--e-3); overflow: auto; list-style: none; font: var(--t-s)/1.6 var(--f-dato); background: var(--carbon-950); border-radius: var(--radio); }
 #registro .ronda { color: var(--oro-300); font-family: var(--f-titulo); }
 #registro .cura { color: #9ee889; }
 #registro .caida { color: #ff9a8a; }
@@ -371,7 +371,7 @@ dialog > .fila:last-child { justify-content: flex-end; margin-top: var(--e-4); }
 .pista { display: flex; gap: var(--e-3); align-items: center; padding: var(--e-3) var(--e-4); border: 1px dashed var(--oro-500); border-radius: var(--radio); }
 .pista p { margin: 0; flex: 1; }
 .pista .ico { color: var(--oro-300); }
-.huecos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-3); }
+.huecos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--e-3); }
 .hueco { padding: var(--e-3); text-align: center; border: 2px dashed var(--borde); border-radius: var(--radio); color: var(--texto-suave); }
 .hueco.lleno { border-style: solid; border-color: var(--oro-500); color: var(--texto); background: var(--superficie-2); }
 .puestos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--e-2); }
@@ -446,13 +446,13 @@ dialog > .fila:last-child { justify-content: flex-end; margin-top: var(--e-4); }
   #avisos { bottom: 124px; }
 }
 @media (max-width: 620px) {
-  .estado .barras .barra.mana, .estado .barras .barra.xp { display: none; }
+  .estado .barras { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
   .estado { padding: var(--e-2) var(--e-3); }
   .estado .quien span:nth-of-type(2) { display: none; }
   .titulo-pagina { margin-bottom: var(--e-3); padding-bottom: var(--e-2); }
   .titulo-pagina p { display: none; }
   .panel { padding: var(--e-3); }
-  .huecos { grid-template-columns: minmax(0, 1fr); }
+  .huecos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mapa text { font-size: 17px; }
   .mapa text.capital { font-size: 18px; }
 }
@@ -471,10 +471,26 @@ dialog > .fila:last-child { justify-content: flex-end; margin-top: var(--e-4); }
   .lugar { min-height: 64px; align-items: center; text-align: center; padding: 6px 2px; }
   .lugar small { display: none; }
   .lugar strong { font-size: .8rem; }
-  .personas .persona:nth-child(n+4) { display: none; }
+  .personas .persona:nth-child(n+4):not(.elegida) { display: none; }
   .personas .persona q { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .vista-ciudad { flex-direction: row; gap: var(--e-3); }
   .vista-ciudad .blason { width: 44px; height: 50px; }
   .vista-ciudad h2 { font-size: var(--t-xl); }
   .vista-ciudad p:first-of-type { display: none; }
+}
+
+/* Primeros pasos con estado */
+.pasos { display: grid; gap: var(--e-2); margin: 0; padding: 0; list-style: none; }
+.guia .pasos li { display: flex; justify-content: space-between; align-items: center; gap: var(--e-3); padding: 6px 12px; font-size: var(--t-s); border-radius: var(--radio); }
+.guia .pasos li.hecho::before { content: none; }
+.filtros input { flex: 1 1 200px; }
+.rapidas button span { display: grid; line-height: 1.15; }
+.rapidas button small { font-size: .72rem; font-weight: 400; color: inherit; }
+/* En escritorio las acciones rápidas viven al pie del menú: no tapan ningún botón. */
+@media (min-width: 901px) {
+  .cuerpo { padding-bottom: var(--e-5); }
+  #avisos { bottom: var(--e-4); }
+  .menu { padding-bottom: 140px; }
+  .rapidas { left: 0; right: auto; bottom: 0; width: var(--menu-ancho); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 8px; border-radius: 0; border-width: 1px 1px 0 0; }
+  .rapidas button { justify-content: center; min-height: 48px; padding: 4px; font-size: .85rem; }
 }

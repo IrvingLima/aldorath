@@ -9,10 +9,17 @@
     ['Paso del Lobo', 'Ulvargard'], ['Puerto de los Lagos', 'Llymar'], ['Molino Viejo', 'Senvik'], ['Campamento del Viento', 'Veykhar'],
     ['Paso de las Manadas', 'Tharuk'], ['Valdor', 'Velmir'], ['Islas Libres', 'Veylar'],
   ];
-  const rebautizar = (objeto) => {
-    let texto = JSON.stringify(objeto);
-    A.renombres.forEach(([viejo, nuevo]) => { texto = texto.split(viejo).join(nuevo); });
-    return JSON.parse(texto);
+  const PROPIOS = new Set(['nombre', 'apellido', 'blason', 'lema', 'texto', 'causa', 'lider', 'herederoNombre', 'monarca']);
+  const rebautizar = (valor) => {
+    const mapa = new Map(A.renombres);
+    const nuevo = (x) => (mapa.has(x) ? mapa.get(x) : x);
+    const andar = (v, clave) => {
+      if (typeof v === 'string') return PROPIOS.has(clave) ? v : nuevo(v);
+      if (Array.isArray(v)) return v.map((x) => andar(x, clave));
+      if (!v || typeof v !== 'object') return v;
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [nuevo(k), andar(x, k)]));
+    };
+    return andar(valor, '');
   };
   A.ganchos.antes = [(s) => {
     if (s.version >= 5) return;
@@ -35,14 +42,34 @@
   };
   A.culturas = C;
   const elegir = (rng, l) => l[Math.floor(rng() * l.length)];
+  const FEMENINOS = new Set(['Alba', 'Clara', 'Elena', 'Greta', 'Irene', 'Leonor', 'Nuria', 'Sancha']);
+  const MASCULINOS = new Set(['Bruno', 'Darío', 'Fermín', 'Hugo', 'Joaquín', 'Mateo', 'Octavio', 'Rodrigo']);
+  // Cuando la suerte repite, se recorre toda la paleta y, agotada, se alarga el nombre.
+  function libre(c, rng, ocupados) {
+    const total = c.inicios.length * c.finales.length;
+    const salto = Math.floor(rng() * total);
+    for (let i = 0; i < total; i += 1) {
+      const k = (salto + i) % total;
+      const n = c.inicios[k % c.inicios.length] + c.finales[Math.floor(k / c.inicios.length)];
+      if (!ocupados.has(n)) return n;
+    }
+    for (let i = 0; i < total * c.inicios.length; i += 1) {
+      const n = c.inicios[(salto + i) % c.inicios.length] + c.inicios[Math.floor(i / total) % c.inicios.length].toLowerCase() + c.finales[(salto + Math.floor(i / c.inicios.length)) % c.finales.length];
+      if (!ocupados.has(n)) return n;
+    }
+    return `${c.inicios[salto % c.inicios.length]}${c.finales[salto % c.finales.length]} ${ocupados.size}`;
+  }
   // Un nombre y un apellido de la tierra, sin repetir los prohibidos.
-  A.bautizar = function (reino, rng, nombresRaza, ocupados = new Set(), apellidosVetados = new Set()) {
+  A.bautizar = function (reino, rng, nombresRaza, ocupados = new Set(), apellidosVetados = new Set(), genero = null) {
     const c = C[reino] || C.Aldenmar;
+    const ajenos = genero === 'mujer' ? MASCULINOS : genero === 'hombre' ? FEMENINOS : null;
+    const deRaza = nombresRaza && ajenos ? nombresRaza.filter((n) => !ajenos.has(n)) : nombresRaza;
     let nombre;
     for (let i = 0; i < 40; i += 1) {
-      nombre = nombresRaza && rng() < 0.3 ? elegir(rng, nombresRaza) : elegir(rng, c.inicios) + elegir(rng, c.finales);
+      nombre = deRaza && deRaza.length && rng() < 0.3 ? elegir(rng, deRaza) : elegir(rng, c.inicios) + elegir(rng, c.finales);
       if (!ocupados.has(nombre)) break;
     }
+    if (ocupados.has(nombre)) nombre = libre(c, rng, ocupados);
     let apellido;
     for (let i = 0; i < 12; i += 1) {
       apellido = elegir(rng, c.apellidos);

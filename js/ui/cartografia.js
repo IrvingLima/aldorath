@@ -48,6 +48,7 @@
   };
 
   U.zoom = { k: 1, x: 0, y: 0 };
+  const inicial = () => ((globalThis.innerWidth || 1200) <= 620 ? 2.25 : 1);
   U.mapa = function (s, { accion, elegida, aqui, visitadas, zoom = false }) {
     const conocida = (c) => !visitadas || visitadas.includes(c) || c === aqui;
     const colorDe = (c) => {
@@ -84,7 +85,8 @@
         ${mazmorra ? `<path class="icono-mapa" d="M${c.x + 10} ${c.y + 8}v-7a4 4 0 018 0v7Z"/>` : ''}${jefe ? `<text class="peligro-mapa" x="${c.x + 16}" y="${c.y - 2}">☠</text>` : ''}
         <text class="${capital ? 'capital' : ''}" x="${c.x}" y="${c.y - 14}">${esc(n)}</text></g>`;
     }).join('');
-    const z = zoom ? U.zoom : { k: 1, x: 0, y: 0 };
+    // En el teléfono el mapa empieza acercado a donde estás: entero no se puede leer.
+    const z = !zoom ? { k: 1, x: 0, y: 0 } : U.zoom.tocado ? U.zoom : { k: inicial(), x: 0, y: 0 };
     const w = ANCHO.w / z.k;
     const h = ANCHO.h / z.k;
     const centro = aqui ? D.ciudades[elegida || aqui] : { x: 500, y: 330 };
@@ -112,6 +114,7 @@
   };
   U.acciones.zoom = (v) => {
     const k = Number(v);
-    U.zoom = k ? { k: Math.max(1, Math.min(3.4, U.zoom.k * k)), x: 0, y: 0 } : { k: 1, x: 0, y: 0 };
+    const ahora = U.zoom.tocado ? U.zoom.k : inicial();
+    U.zoom = { k: k ? Math.max(1, Math.min(3.4, ahora * k)) : 1, x: 0, y: 0, tocado: true };
   };
 })();
