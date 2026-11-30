@@ -17,7 +17,7 @@ de vez en cuando desde **Héroe → Partida**. Si ya tenías una partida de prue
 Tras crear el personaje (diez pasos), un mentor te guía jugando: recado, elegir técnica, primera pelea sin riesgo, decidir
 destino y dormir. Al terminar recibes una poción y una técnica. Se puede saltar y repetir desde **Partida**.
 
-En el teléfono hay cuatro destinos abajo y una barra con **Dormir** siempre a un toque.
+En el teléfono hay cinco botones abajo: Inicio, Mapa, Gremio, Bolsa y **Dormir**.
 
 ## El mundo
 
@@ -35,6 +35,12 @@ En el teléfono hay cuatro destinos abajo y una barra con **Dormir** siempre a u
 | Técnicas | Cuatro equipadas, cinco rangos por escuela, 12 maestros con horario, tratados y práctica en combate |
 | Mercado y comercio | Puestos con tendero y horario, carromato ambulante, regateo, demanda semanal, rutas sugeridas y caravanas |
 | Mapa | Pergamino con costas, símbolos, rosa de los vientos, niebla en lo no explorado y acercamiento |
+| Partidas | Tres ranuras: cargar, duplicar, exportar, importar y borrar con doble confirmación; la partida antigua pasa sola a la ranura 1 |
+| Sensaciones | Golpes con destello y sacudida, barras con rastro, confeti de nivel y victoria, noche al dormir, cielo por hora y clima; tres niveles de efectos |
+| Vecindad | 20 personas por capital y 12 por ciudad, rutina propia, cita semanal de cada ciudad, rumores y sucesos |
+| Pasado | Prehistoria distinta en cada mundo (3 eras, 15 sucesos) con rastros visitables; Códice en cuatro pestañas y saga familiar |
+| Volver | Tablero de hoy, tres encargos por día real, racha, reto semanal, siguiente paso, 68 logros con premio y salón de la fama |
+| Legado | Al empezar de nuevo puedes heredar nombre, arma o sangre, o aceptar el reto «Dinastía de hierro» |
 
 ## Interfaz
 
@@ -71,10 +77,14 @@ En el teléfono hay cuatro destinos abajo y una barra con **Dormir** siempre a u
 | Cristales | Solo los vende el carromato en Qazhar y Veylmar |
 | Retratos | No hay: escudo y texto para generar la imagen (§25) |
 | Devorador | Gran poder a cambio de cordura; a cero se pierde el personaje |
-| Sin conexión | 1 día por cada 2 horas fuera (máximo 14); tus oficios siguen dando algo |
+| Sin conexión | 1 día por cada 2 horas fuera (máximo 4); oficios y casa siguen dando algo al 60 % y nunca se pelea |
+| Legado | Es opcional y por defecto se empieza desde cero, como pide el diseño original |
 | Fundar un reino | Duque, 3 tierras, 40 coronas, ejército de 80 o clan fuerte, y reconocimiento |
 
 ## De las auditorías, sin aplicar o aplicado de otra forma
+
+- Las animaciones son propias (CSS y un lienzo pequeño): no se usan GSAP ni canvas-confetti, para no depender de descargas.
+- No hay sonido, ni temporadas con eventos cada diez años de juego; hay festivales, citas semanales y reto semanal.
 
 - Mapa dibujado en SVG propio; no se usaron Azgaar, Inkarnate ni Leaflet para no depender de descargas.
 - La plaza no cabe en una sola pantalla: sigue habiendo que desplazarse.

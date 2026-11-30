@@ -109,7 +109,8 @@
       <text class="mar" x="640" y="205" transform="rotate(68 640 205)">Mar de las Nueve Banderas</text><text class="mar" x="130" y="618">Aguas de Marea</text>
       <g class="rosa" transform="translate(98 90)"><circle r="30"/><path d="M0-42L7-7 42 0 7 7 0 42-7 7-42 0-7-7Z"/><path d="M0-42L0 0 7-7ZM42 0L0 0 7 7ZM0 42L0 0-7 7ZM-42 0L0 0-7-7Z" class="sombra"/><text y="-47">N</text></g>
       <rect class="orla" x="46" y="26" width="908" height="608"/><rect class="orla fina" x="52" y="32" width="896" height="596"/>
-      ${guerras}${destino}${niebla}${puntos}</svg></div>
+      ${guerras}${destino}${niebla}${puntos}
+      <g class="nubes" aria-hidden="true" pointer-events="none"><ellipse cx="0" cy="150" rx="70" ry="18"/><ellipse cx="-260" cy="430" rx="95" ry="22"/><ellipse cx="-520" cy="270" rx="55" ry="14"/></g></svg></div>
       <div class="fila leyenda">${leyenda.map(([n, c]) => `<span><i style="background:${esc(c)}"></i>${esc(n)}</span>`).join('')}</div>`;
   };
   U.acciones.zoom = (v) => {

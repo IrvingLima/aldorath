@@ -54,7 +54,7 @@
     const guia = per.victorias < 2 ? panel('Primeros pasos', `<ol>
       <li>Responde tus <b>cartas</b>: alguien te espera.</li><li>En el <b>Gremio</b>, mira el peligro antes de aceptar un contrato.</li>
       <li>Cuando te falte vida o energía, duerme.</li><li>Habla con la gente: la afinidad abre puertas, compañeros y familia.</li></ol>`, true) : '';
-    return `<section class="panel ancho"><div class="vista-ciudad">${R.escudo(R.ciudad(per.ciudad), { tam: 84, titulo: `Escudo de ${per.ciudad}` })}<div>
+    return `<section class="panel ancho vista-cielo"><div class="vista-ciudad">${R.escudo(R.ciudad(per.ciudad), { tam: 84, titulo: `Escudo de ${per.ciudad}` })}<div>
         <h2>${esc(per.ciudad)}</h2><p>${c.texto} ${reino.texto}</p>
         <small>${c.reino} · ${reino.continente} · Domina ${esc(W.dueño(s, per.ciudad))} · Gobierna ${reino.gobernante} · Tu fama aquí: ${W.fama(per, c.reino)}</small>
         <p>${ico(clima.icono)} ${clima.nombre}. ${J.fecha(s.mundo.dia).semana}, ${T.momento(s.mundo.hora).toLowerCase()}.</p></div></div>
@@ -153,6 +153,8 @@
           <dt>Gremio</dt><dd>Rango ${V.rangoDe(x)}${x.taller ? ' · tiene taller propio' : ''}</dd>
           ${amigos.length ? `<dt>Vínculos</dt><dd>${amigos.join('; ')}</dd>` : ''}
           ${x.recuerdos && x.recuerdos.length ? `<dt>Recuerda</dt><dd>${x.recuerdos.slice(0, 3).map((r) => r.texto).join(' ')}</dd>` : ''}</dl>
+        <p class="pista-rutina">${ico('luna')} ${V.pista(x)}</p>
+        ${V.rumoresDe(s, x.id).length ? `<h4>Lo que se cuenta</h4><ul class="diario">${V.rumoresDe(s, x.id).slice(-3).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
         ${noble ? '<p class="alerta">Solo recibe a barones o más.</p>' : ''}
         ${edad < 14 ? '<p class="tenue">Es una criatura todavía.</p>' : `<h4>Conversar (1 hora)</h4><div class="fila">${tema('metas', 'Sus sueños', !noble)}${tema('rumores', 'Rumores', !noble)}${tema('consejo', 'Pedir consejo', !noble)}</div>
         <h4>Estrechar lazos</h4><div class="fila">${trato('charlar', 'Charlar')}${trato('regalar', 'Regalar')}${trato('cita', 'Cita')}
@@ -307,7 +309,6 @@
   };
 
   // ───── Partida ─────
-  vistas.partida = () => `${panel('Tu partida', `<p>Se guarda sola en este navegador después de cada acción. Exporta una copia de vez en cuando: borrar los datos del navegador la elimina.</p>
-      <div class="fila">${boton('exportar', '', 'Exportar copia', true, 'principal')}<label class="boton">Importar copia<input type="file" accept=".aldorath,.json" data-cambio="importar" hidden></label></div>`, true)}
-    ${panel('Empezar de cero', `<p>Borra el mundo entero: tu personaje, la Crónica y las vidas anteriores. No se puede deshacer.</p>${boton('borrar', '', 'Borrar el mundo', true, 'peligro')}`, true)}`;
+  vistas.partida = () => `${panel('Tus partidas', `<p>Se guardan solas después de cada acción. Tienes tres ranuras.</p>${U.panelRanuras()}`, true)}
+    ${panel('Empezar de cero', `<p>Borra el mundo entero de esta ranura: tu personaje, la Crónica y las vidas anteriores.</p>${boton('borrar', '', 'Borrar el mundo', true, 'peligro')}`, true)}`;
 })();

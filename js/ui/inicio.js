@@ -111,6 +111,7 @@
         <p><strong>${esc(b.nombre || '—')} ${esc(b.apellido)}</strong>, ${P.nombreRaza(b.razas).toLowerCase()} de ${b.edad} años, ${D.clases[b.clase].nombre.toLowerCase()} de vocación y ${D.oficios.length && b.oficios.length ? b.oficios.join(' y ').toLowerCase() : '—'} de oficio.</p>
         <p>${D.origenes[b.origen].nombre} en ${esc(b.ciudad)}, reino de ${c.reino}. ${esc(apariencia())}.</p>
         <p>Corre el año ${J.fecha(U.estado.mundo.dia).anio} tras la Caída. ${cielo ? `${cielo.a} y ${cielo.b} están en guerra.` : 'Los reinos contienen el aliento.'}</p></div>
+        ${legado()}
         <label class="casilla"><input type="checkbox" data-cambio="guia" ${b.guia ? 'checked' : ''}> Jugar el primer día guiado por un mentor</label>
         ${lista.length ? `<p class="alerta">${lista.join(' ')}</p>` : '<p class="alerta">La muerte es definitiva. El mundo seguirá sin ti.</p>'}` };
     },
@@ -136,12 +137,25 @@
         <div class="fila centro"><button type="button" class="principal grande" data-accion="comenzar">Nacer en Aldorath</button></div>
         <div class="fila centro">${m.vidas.length ? '<button type="button" data-accion="verCronica">Leer la Crónica</button>' : ''}
           <label class="boton">${ico('pergamino')}Importar una partida<input type="file" accept=".aldorath,.json" data-cambio="importar" hidden></label></div>
+        ${A.guardado.datos.slots.some(Boolean) ? `<details class="partidas-portada" ${A.guardado.datos.slots.filter(Boolean).length > 1 ? 'open' : ''}><summary>Tus partidas</summary>${U.panelRanuras()}</details>` : ''}
         <div class="estandartes">${Object.keys(D.reinosInfo).map((r) => R.escudo(R.reinos[r], { tam: 40, titulo: r })).join('')}</div></div>
       <section class="panel antes"><h2>${J.textoFecha(m.dia)}</h2>
         <p class="tenue">${m.vidas.length ? `${m.vidas.length} ${m.vidas.length === 1 ? 'vida ha' : 'vidas han'} pasado antes que esta. El mundo recuerda.` : 'Han pasado más de ocho siglos desde la Caída de Aldor. Esto ocurrió antes de que nacieras.'}</p>
         <ol class="linea-tiempo">${D.historia.slice().reverse().map(([a, t]) => `<li><b>${a < 0 ? `${-a} antes` : a}</b>${t}</li>`).join('')}</ol></section></main>`;
   };
 
+  U.reiniciarCreacion = () => { b = nuevo(); };
+  // Con vidas anteriores, se puede cargar con algo suyo o empezar de cero.
+  function legado() {
+    const H = A.habito;
+    const herencias = H.herencias(U.estado);
+    if (!herencias.length) return '';
+    const opcion = (campo, v, nombre, texto) => `<label class="casilla"><input type="radio" name="${campo}" data-cambio="${campo}" data-valor="${v}" ${(b[campo] || '') === v ? 'checked' : ''}><span><strong>${nombre}</strong> ${esc(texto)}</span></label>`;
+    return `<fieldset class="legado"><legend>El legado de tu casa</legend>${opcion('legado', '', 'Desde cero.', 'Nada heredado, como la primera vez.')}${herencias.map((h) => opcion('legado', h.id, `${h.nombre}.`, h.texto)).join('')}</fieldset>
+      <fieldset class="legado"><legend>Reto</legend>${opcion('reto', '', 'Ninguno.', '')}${Object.entries(H.RETOS).map(([id, r]) => opcion('reto', id, `${r.nombre}.`, r.texto)).join('')}</fieldset>`;
+  }
+  act.legado = (v, el) => { b.legado = el.dataset.valor || ''; };
+  act.reto = (v, el) => { b.reto = el.dataset.valor || ''; };
   U.vistaCreacion = function () {
     if (!b.empezado) return U.portada();
     const paso = cuerpos[b.paso]();
@@ -219,6 +233,7 @@
     J.nacer(U.estado, {
       ...b, apariencia: apariencia(), cumple: b.estacion * 30 + b.diaCumple, rasgosFisicos: { ...b.rostro }, blason: { ...b.blason },
     });
+    A.habito.heredar(U.estado, b.legado, b.reto);
     const conGuia = b.guia;
     if (conGuia) A.guia.empezar(U.estado);
     b = nuevo();

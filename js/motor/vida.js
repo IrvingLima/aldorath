@@ -11,7 +11,8 @@
   const V = (A.vida = {});
 
   const ANIO = 120;
-  V.VECINOS = 7;
+  // Densidad: las capitales bullen; las demás ciudades son más chicas.
+  V.cupo = (c) => (D.capitales.includes(c) ? 20 : 12);
   const elegir = (rng, lista) => lista[Math.floor(rng() * lista.length)];
   const nombre = (x) => L.nombreCompleto(x);
   const rangoDe = (rep) => D.rangos.filter((r) => rep >= r.rep).pop().id;
@@ -79,11 +80,12 @@
 
   // Antes de que nazcas, el mundo ya lleva semanas andando.
   V.poblar = function (s, rng = Math.random) {
-    if (s.mundo.poblado) return;
+    if (s.mundo.poblado) { V.densificar(s, rng); return; }
     s.mundo.poblado = true;
+    s.mundo.densidad = 2;
     const mapa = vivosPorCiudad(s);
     Object.keys(D.ciudades).forEach((c) => {
-      for (let n = (mapa[c] || []).length; n < V.VECINOS; n += 1) nuevaPersona(s, c, rng);
+      for (let n = (mapa[c] || []).length; n < V.cupo(c); n += 1) nuevaPersona(s, c, rng);
       if (D.capitales.includes(c) && !(mapa[c] || []).some((x) => x.realeza)) {
         nuevaPersona(s, c, rng, {
           realeza: true, titulo: c === 'Veylmar' ? 'Heredero pirata' : 'Heredero de la corona',
@@ -96,6 +98,16 @@
     if (!s.mundo.guerras.length) W.declarar(s, 'Varkhan', 'Mirell', 55, rng);
     W.noticia(s, 'La regente Isaura vuelve a aplazar la coronación en Aldenmar.');
     W.noticia(s, 'Los balleneros de Isenvar piden arpones más grandes.');
+  };
+
+  // Las partidas empezadas con menos gente se llenan una sola vez.
+  V.densificar = function (s, rng = Math.random) {
+    if (s.mundo.densidad === 2) return;
+    s.mundo.densidad = 2;
+    const mapa = vivosPorCiudad(s);
+    Object.keys(D.ciudades).forEach((c) => {
+      for (let n = (mapa[c] || []).filter((x) => L.edad(s, x) >= L.MAYORIA).length; n < V.cupo(c); n += 1) nuevaPersona(s, c, rng);
+    });
   };
 
   // ───── Un día en la vida de cada persona ─────
@@ -138,8 +150,11 @@
         x.oro += 20;
         x.maestria = (x.maestria || 0) + 1;
         if (x.maestria === 12) { x.taller = true; V.contar(s, x.ciudad, `${nombre(x)} abre taller de ${x.oficio.toLowerCase()}.`, [x.id]); }
-      } else if (x.ambicion === 'saber' && suerte < 0.012) {
+      } else if (x.ambicion === 'saber' && suerte < 0.012 && !(p && p.pareja === x.id)) {
         const destino = elegir(rng, Object.keys(D.ciudades));
+        // Nadie se instala donde ya hay quien responda por su nombre.
+        if ((mapa[destino] || []).some((q) => q.nombre === x.nombre)) return;
+        (mapa[destino] = mapa[destino] || []).push(x);
         V.contar(s, x.ciudad, `${nombre(x)} parte hacia ${destino}.`, [x.id]);
         x.ciudad = destino;
         return;
@@ -174,7 +189,7 @@
     // La ciudad se renueva: llegan caras nuevas y se olvida a quienes nadie recuerda.
     Object.keys(D.ciudades).forEach((c) => {
       const vivos = (mapa[c] || []).filter((x) => !x.muerto && L.edad(s, x) >= L.MAYORIA);
-      if (vivos.length < V.VECINOS - 2 && rng() < 0.1) {
+      if (vivos.length < V.cupo(c) - 2 && rng() < 0.15) {
         const x = nuevaPersona(s, c, rng, { edad: 16 + Math.floor(rng() * 12) });
         V.contar(s, c, `${nombre(x)} llega a ${c} buscando fortuna.`, [x.id]);
       }

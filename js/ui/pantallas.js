@@ -120,22 +120,8 @@
     }
   };
   act.exportar = () => A.guardado.exportar(U.estado);
-  act.importar = async (v, el) => {
-    const archivo = el.files[0];
-    if (!archivo) return;
-    try {
-      const nueva = await A.guardado.importar(archivo);
-      if (U.estado && !(await U.confirmar('Importar partida', 'Reemplazará la partida actual por la del archivo.', 'Reemplazar'))) return;
-      U.estado = nueva;
-      U.vista = 'ciudad';
-      await U.guardar();
-      U.avisar('Partida importada.');
-    } catch (e) {
-      U.avisar('El archivo no es una partida válida de Aldorath.');
-    }
-  };
   act.borrar = async () => {
-    if (!(await U.confirmar('Borrar el mundo', 'Se perderá todo, incluida la Crónica. No se puede deshacer.', 'Borrar'))) return;
+    if (!(await U.confirmar('Borrar el mundo', 'Se perderá todo el mundo de esta ranura, incluida la Crónica. Las otras ranuras no se tocan.', 'Borrar'))) return;
     U.estado = J.nuevaPartida();
     A.vida.poblar(U.estado);
     U.vista = 'ciudad';

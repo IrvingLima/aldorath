@@ -16,6 +16,7 @@
   U.resolver = async function (r, exito) {
     if (r === null || r === false || r === undefined || r === 0) {
       U.avisar('Ahora no es posible. Revisa los requisitos, el dinero o tu vida.');
+      U.fallo = true;
       return undefined;
     }
     await U.guardar();

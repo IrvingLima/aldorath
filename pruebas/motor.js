@@ -346,7 +346,7 @@ prueba('familia, estatus, reino y herencia', () => {
   assert.ok(L.emparejar(s, x.id) && L.casar(s));
   p.estatus = 1;
   assert.ok(L.comprarCasa(s));
-  for (let i = 0; i < 40 && !p.embarazo; i += 1) L.buscarHijo(s, rng);
+  for (let i = 0; i < 40 && !p.embarazo; i += 1) { L.buscarHijo(s, rng); if (!p.embarazo) { J.pasarHoras(s, 24); p.cobre += 100; } }
   assert.ok(p.embarazo);
   W.pasarDias(s, 200, rng);
   const hijo = L.hijos(s, p.personaId)[0];
@@ -431,8 +431,9 @@ prueba('progresión sin conexión', () => {
   const s = partida();
   assert.strictEqual(W.alVolver(s, 1000), null);
   const r = W.alVolver(s, 1000 + 7200000 * 100, rng);
-  assert.strictEqual(r.dias, 14);
-  assert.strictEqual(s.mundo.dia, 15);
+  assert.strictEqual(r.dias, 4);
+  assert.strictEqual(s.mundo.dia, 5);
+  assert.ok(Array.isArray(r.novedades));
 });
 
 prueba('el reloj, el cansancio, los horarios y la edad', () => {
@@ -809,6 +810,61 @@ prueba('re-auditoría: nombres sin repetir y partidas rotas', () => {
   });
   const viejo = roto((z) => { z.version = 4; z.personaje.nombre = 'Valdor'; });
   assert.strictEqual(J.migrar(viejo).personaje.nombre, 'Valdor');
+});
+
+prueba('siguiente nivel: vecindad, prehistoria, hábito, legado y ranuras', () => {
+  const H = A.habito;
+  const Pre = A.prehistoria;
+  const V = A.vida;
+  const s = partida('mago');
+  const p = s.personaje;
+  Object.keys(D.ciudades).forEach((c) => assert.ok(Object.values(s.mundo.personas).filter((x) => !x.muerto && x.ciudad === c).length >= V.cupo(c) - 3, c));
+  const x = Object.values(s.mundo.personas).find((q) => !q.muerto && !q.jugador && q.ciudad === p.ciudad && V.lazos(s, q).length);
+  assert.ok(V.pista(x).startsWith('Suele estar'));
+  s.mundo.hora = 10;
+  assert.ok(V.lugares[V.lugar(s, x)]);
+  assert.ok(V.hablar(s, x.id, 'rumores', () => 0.01));
+  assert.strictEqual(V.rumoresDe(s, x.id).length, 1);
+  // Prehistoria: misma semilla, misma historia.
+  const eventos = Pre.generar(1234);
+  assert.strictEqual(eventos.length, 15);
+  assert.strictEqual(new Set(eventos.map((e) => e.ciudad)).size, 15);
+  assert.ok(eventos.every((e) => e.texto && !e.texto.includes('$') && e.resto.nombre && e.texto.split(' ').length < 150));
+  assert.ok(new Set(eventos.map((e) => e.tipo)).size >= 7);
+  p.ciudad = Pre.de(s)[0].ciudad;
+  assert.ok(Pre.visitar(s) && !Pre.puedeVisitar(s) && Object.keys(s.mundo.codice.eventos).length === 1);
+  // Encargos, racha y cobro.
+  const dia = 86400000;
+  const t0 = Date.parse('2026-03-02T12:00:00');
+  assert.strictEqual(H.hoy(s, t0).racha, 1);
+  assert.strictEqual(H.hoy(s, t0 + 1000), null);
+  assert.strictEqual(H.hoy(s, t0 + dia).racha, 2);
+  assert.strictEqual(H.hoy(s, t0 + 3 * dia).racha, 3, 'un día suelto se congela');
+  assert.strictEqual(H.hoy(s, t0 + 6 * dia).racha, 1);
+  assert.strictEqual(H.encargos(s).length, 3);
+  assert.strictEqual(H.cobrar(s, 0), null);
+  p.victorias += 5; p.ventas.cola = 20; p.contadores.charlas += 9; p.contadores.recolectas += 9; p.contadores.viajes += 3; p.tecnicas.poderoso = { usos: 50 };
+  assert.ok(H.cobrar(s, 0) && H.cobrar(s, 0) === null);
+  assert.ok(H.pasos(s).length >= 1);
+  // Logros: muchos y con premio.
+  assert.ok(D.logros.length >= 60 && D.logros.every((l) => D.familiasLogro[l.familia] && l.premio > 0));
+  assert.strictEqual(new Set(D.logros.map((l) => l.id)).size, D.logros.length);
+  D.logros.forEach((l) => l.cumple(s));
+  // Legado.
+  J.morir(s, null, 'cayó de prueba');
+  assert.ok(s.mundo.vidas[0].epitafio && H.herencias(s).length === 3);
+  J.nacer(s, { ...opciones('guerrero'), nombre: 'Heredera' });
+  assert.ok(H.heredar(s, 'sangre', 'hierro'));
+  const q = s.personaje;
+  q.cobre = 100000;
+  assert.ok(!P.comprar(q, 'espada1'), 'el reto veta las armas');
+  assert.ok(P.bonos(q).xp > 0);
+  // Ranuras.
+  const G = A.guardado;
+  assert.strictEqual(G.meta(null), null);
+  const m = G.meta({ estado: s, jugado: 60000 });
+  assert.ok(m.estado === 'vivo' && m.generacion === 2 && m.nombre === 'Heredera');
+  assert.ok(J.validar(s));
 });
 
 console.log(`Pruebas del motor: OK (${grupos} grupos)`);

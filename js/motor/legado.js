@@ -114,6 +114,9 @@
       }
       p.companeros = p.companeros.filter((c) => c.id !== x.id);
       if (p.acompanante && p.acompanante.id === x.id) p.acompanante = null;
+      // Sin esa persona puede bajar el tope: la vida no queda por encima.
+      p.pv = Math.min(p.pv, P.pvMax(p));
+      p.mana = Math.min(p.mana, P.manaMax(p));
     }
     if (cercano) {
       J.cronica(s, 'muerte', `${L.nombreCompleto(x)} muere ${causa}.`);
@@ -674,7 +677,7 @@
         if (familia && !p?.companeros.some((c) => c.id === x.id) && rng() < 0.00005) L.morirNPC(s, x, 'en una aventura');
         // El resto del mundo también tiene hijos.
         const otro = x.pareja && m.personas[x.pareja];
-        if (!familia && otro && !otro.muerto && !otro.jugador && x.id < otro.id && edad <= 45 && L.edad(s, otro) >= 18 && rng() < 0.0007 && vivos < 380) {
+        if (!familia && otro && !otro.muerto && !otro.jugador && x.id < otro.id && edad <= 45 && L.edad(s, otro) >= 18 && rng() < 0.0007 && vivos < 640) {
           const bebe = hijoDe(s, x, otro, rng);
           vivos += 1;
           s.mundo.historias.unshift({ dia: m.dia, ciudad: x.ciudad, texto: `${L.nombreCompleto(x)} y ${L.nombreCompleto(otro)} celebran el nacimiento de ${bebe.nombre}.`, ids: [x.id, otro.id] });

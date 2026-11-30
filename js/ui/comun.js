@@ -52,6 +52,9 @@
     const nuevos = A.extras.revisar(U.estado);
     if (nuevos.length) U.avisar(`Logro conseguido: ${nuevos.map((l) => l.nombre).join(', ')}.`);
     U.estado.mundo.ultimaVez = Date.now();
+    // En cuanto hay algo que perder, se pide al navegador que no lo borre.
+    const p = U.estado.personaje;
+    if (p && (p.victorias || U.estado.mundo.dia > 2)) A.guardado.persistir();
     try {
       await A.guardado.guardar(U.estado);
     } catch (e) {

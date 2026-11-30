@@ -119,6 +119,8 @@ function acciones(s) {
     () => A.guia.diaTranquilo(s, g()), () => A.guia.profanar(s, elegir(D.diosesMayores).id), () => O.cambiar(p, p.oficios[0], elegir(D.oficios)),
     () => V.hablar(s, g(), elegir(['metas', 'rumores', 'consejo', 'acompanar']), rng), () => V.retar(s, g(), rng), () => V.nuevaCarta(s, rng),
     () => { const c = p.cartas[0]; if (!c) return null; const o = V.opciones(s, c).filter((q) => q.puede); return o.length && V.responder(s, c.id, elegir(o).id, rng); },
+    () => A.habito.hoy(s, 1700000000000 + Math.floor(rng() * 40) * 86400000), () => A.habito.cobrar(s, elegir([0, 1, 2])), () => A.habito.pasos(s), () => A.prehistoria.visitar(s),
+    () => A.habito.heredar(s, elegir(['renombre', 'reliquia', 'sangre', 'nada']), elegir(['hierro', null])), () => W.alVolver(s, (s.mundo.ultimaVez || 0) + 7200000 * elegir([0, 1, 9]), rng),
   ];
 }
 

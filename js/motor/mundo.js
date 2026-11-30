@@ -593,25 +593,25 @@
   };
 
   // ───── Progresión sin conexión (§10) ─────
-  // Provisional: un día de juego por cada dos horas fuera, con un tope de 14.
+  // Un día de juego por cada dos horas fuera, con un tope de ocho horas (cuatro días). Nunca se pelea.
   W.alVolver = function (s, ahora = Date.now(), rng = Math.random) {
     const antes = s.mundo.ultimaVez;
     s.mundo.ultimaVez = ahora;
     if (!antes) return null;
-    const dias = Math.min(14, Math.floor((ahora - antes) / 7200000));
+    const dias = Math.min(4, Math.floor((ahora - antes) / 7200000));
     if (dias < 1) return null;
     const tesoro = s.personaje ? s.personaje.cobre : 0;
     for (let i = 0; i < dias; i += 1) {
       s.mundo.dia += 1;
       J.nuevoDia(s, { rng, ausente: true });
     }
-    // Tus oficios siguen dando algo: algo más de un tercio de jornada, hasta diez días.
+    // Tus oficios siguen dando algo: el 60 % de una jornada.
     const recogido = {};
     const p = s.personaje;
     if (p) {
       D.nodos.filter((n) => n.nivel === 0 && p.oficios.includes(n.oficio) && n.herramienta && p.mochila[n.herramienta]).forEach((n) => {
         n.botin.forEach(([objeto, min, max, pct, deNoche]) => {
-          const cantidad = Math.floor(Math.min(10, dias) * ((min + max) / 2) * (pct / 100) * 0.35 * 3);
+          const cantidad = Math.floor(dias * ((min + max) / 2) * (pct / 100) * 0.6 * 3);
           if (!deNoche && cantidad > 0) { P.agregar(p, objeto, cantidad); recogido[objeto] = (recogido[objeto] || 0) + cantidad; }
         });
       });
