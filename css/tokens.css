@@ -1,0 +1,34 @@
+/* Sistema de diseño de Aldorath: primitivas → semántica → componentes.
+   Dirección §25: orden y legibilidad, piel oscura y dorada. Sin recursos externos. */
+:root {
+  /* Primitivas */
+  --carbon-950: #100e0c; --carbon-900: #1a1714; --carbon-850: #1f1b17; --carbon-800: #262119; --carbon-700: #332c22; --carbon-600: #4a4031;
+  --perg-50: #f7f0dd; --perg-100: #f0e6cc; --perg-200: #e8dcc0; --perg-300: #cfbd95; --perg-500: #a8997a;
+  --tinta-900: #261d12; --tinta-600: #574530;
+  --oro-300: #ecd078; --oro-500: #c9a227; --oro-700: #7c6319;
+  --carmesi-300: #e4818a; --carmesi-600: #9a2233; --carmesi-800: #641421;
+  --azur-300: #8db4e8; --azur-600: #2d5a92; --verde-300: #a3cf84; --verde-700: #3b6330; --ascua-400: #e0944a;
+
+  /* Semántica */
+  --fondo: var(--carbon-900); --superficie: var(--carbon-850); --superficie-2: var(--carbon-800); --superficie-3: var(--carbon-700);
+  --borde: var(--carbon-600); --borde-fuerte: var(--oro-700);
+  --texto: var(--perg-200); --texto-suave: #bfb094; --titulo: var(--oro-300);
+  --acento: var(--oro-500); --peligro: var(--carmesi-600); --peligro-texto: var(--carmesi-300); --bien: var(--verde-300); --info: var(--azur-300);
+  --papel: var(--perg-200); --papel-tinta: var(--tinta-900); --papel-suave: var(--tinta-600);
+
+  --f-titulo: Cinzel, "Felix Titling", "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  --f-texto: "Sitka Text", "Sitka", Constantia, "Palatino Linotype", Georgia, serif;
+  --f-dato: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --t-xs: .75rem; --t-s: .85rem; --t-m: 1rem; --t-l: 1.15rem; --t-xl: 1.45rem; --t-xxl: 2.1rem;
+
+  --e-1: .25rem; --e-2: .5rem; --e-3: .75rem; --e-4: 1rem; --e-5: 1.5rem; --e-6: 2rem; --e-7: 3rem;
+  --radio: 4px; --radio-l: 8px;
+  --sombra: 0 2px 6px rgba(0, 0, 0, .35); --sombra-l: 0 18px 48px rgba(0, 0, 0, .55);
+  --rapido: 160ms ease-out;
+
+  /* Componentes */
+  --boton-alto: 40px; --boton-fondo: var(--superficie-3); --boton-texto: var(--texto); --boton-borde: var(--borde-fuerte);
+  --boton-p-fondo: linear-gradient(180deg, #ac2b3d, var(--carmesi-800)); --boton-p-texto: #fff2d8; --boton-p-borde: var(--oro-500);
+  --panel-fondo: var(--superficie); --panel-borde: var(--borde);
+  --menu-ancho: 232px;
+}

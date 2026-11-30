@@ -1,0 +1,527 @@
+// Pruebas del motor. Uso: node pruebas/motor.js
+const assert = require('node:assert');
+const { A, rng, opciones, referencia } = require('./comun.js');
+const { datos: D, personaje: P, combate: C, juego: J, oficios: O, mundo: W, sociedad: S, legado: L, extras: X } = A;
+let grupos = 0;
+const prueba = (nombre, f) => {
+  try {
+    f();
+    grupos += 1;
+  } catch (e) {
+    console.error(`FALLA: ${nombre}`);
+    throw e;
+  }
+};
+function partida(clase = 'guerrero', cambios = {}) {
+  const s = J.nuevaPartida();
+  J.nacer(s, { ...opciones(clase), ...cambios });
+  return s;
+}
+// Personaje invencible y rico para probar sistemas sin azar de combate.
+function dios(clase = 'guerrero', cambios = {}) {
+  const s = partida(clase, cambios);
+  const p = s.personaje;
+  Object.keys(p.stats).forEach((k) => { p.stats[k] = 3000; });
+  p.nivel = 60;
+  p.cobre = 5000000;
+  p.arma = { id: `${D.clases[clase].arma}6`, durabilidad: 9999 };
+  p.armadura = 'coraza_celestial';
+  curar(p);
+  return s;
+}
+function curar(p) { p.pv = P.pvMax(p); p.mana = P.manaMax(p); }
+const copia = (s) => JSON.parse(JSON.stringify(s));
+// Alguien de la ciudad que no sea de la familia ni tenga pareja.
+function soltero(s) {
+  const yo = s.mundo.personas[s.personaje.personaId];
+  return L.vecinos(s, rng).find((v) => !v.realeza && !v.pareja && L.edad(s, v) >= 18 && !yo.padres.includes(v.id)
+    && !v.padres.some((i) => yo.padres.includes(i)));
+}
+
+prueba('los datos son coherentes', () => {
+  assert.strictEqual(Object.keys(D.ciudades).length, 27);
+  assert.strictEqual(D.clanes.length, 20);
+  assert.strictEqual(D.arcos.length, 20);
+  assert.strictEqual(D.jefesMundo.length, 6);
+  const objeto = (id, donde) => assert.ok(D.objetos[id], `objeto ${id} en ${donde}`);
+  const enemigo = (id, donde) => assert.ok(D.enemigos[id], `enemigo ${id} en ${donde}`);
+  Object.entries(D.enemigos).forEach(([k, e]) => e.botin.forEach(([o]) => objeto(o, k)));
+  D.misiones.forEach((m) => m.enemigos.forEach((e) => enemigo(e, m.id)));
+  D.mazmorras.forEach((m) => {
+    assert.ok(D.ciudades[m.ciudad], m.id);
+    [...m.salas.flat(), m.jefe].forEach((e) => enemigo(e, m.id));
+    objeto(m.premio, m.id);
+  });
+  D.recetas.forEach((r) => { objeto(r.da, r.id); Object.keys(r.pide).forEach((o) => objeto(o, r.id)); });
+  assert.strictEqual(new Set(D.recetas.map((r) => r.id)).size, D.recetas.length, 'recetas sin repetir');
+  D.nodos.forEach((n) => { objeto(n.herramienta, n.id); n.botin.forEach(([o]) => objeto(o, n.id)); n.enemigos.flat().forEach((e) => enemigo(e, n.id)); });
+  D.encantamientos.forEach((x) => Object.keys(x.pide).forEach((o) => objeto(o, x.id)));
+  D.arcos.forEach((a) => a.pasos.forEach((x) => {
+    assert.ok(D.ciudades[x.ciudad], a.id);
+    (x.enemigos || []).forEach((e) => enemigo(e, a.id));
+    Object.keys(x.pide || {}).forEach((o) => objeto(o, a.id));
+  }));
+  D.clanes.forEach((c) => { c.ciudades.forEach((x) => assert.ok(D.ciudades[x], c.id)); assert.ok(D.clanes.some((x) => x.id === c.rival), c.id); });
+  [...D.diosesMayores, ...D.diosesMenores].forEach((d) => assert.ok(D.ciudades[d.templo], d.id));
+  D.oficios.forEach((o) => assert.ok(D.recetas.some((r) => r.oficio === o) || D.nodos.some((n) => n.oficio === o) || ['Encantador', 'Mercader'].includes(o), o));
+});
+
+prueba('toda raza, mezcla y clase nace y pelea', () => {
+  for (const clase of Object.keys(D.clases)) {
+    for (const a of Object.keys(D.razas)) {
+      for (const b of Object.keys(D.razas)) {
+        const o = opciones(clase, a);
+        if (a !== b) o.razas = [a, b];
+        const p = P.crear(o, 1);
+        const r = C.simular(p, ['rata', 'rata'], rng);
+        assert.ok(r.pv >= 0 && r.pv <= P.pvMax(p) && r.mana >= 0);
+      }
+    }
+    D.ramas[clase].forEach((rama) => {
+      const p = referencia(clase, 'S');
+      p.ramas = [rama.id];
+      p.maestria = rama.id;
+      p.efectos = [{ id: 'veneno_filo', combates: 3 }];
+      const r = C.simular(p, ['capitan', 'desertor', 'renegado'], rng, { pv: 2, dano: 2 });
+      assert.strictEqual(r.sucesos.at(-1).t, 'fin');
+      assert.ok(Number.isFinite(r.pv));
+    });
+  }
+});
+
+prueba('creación y dinero', () => {
+  assert.ok(P.validarPuntos(opciones('mago').puntos));
+  assert.ok(!P.validarPuntos({ fuerza: 5, agilidad: 1, inteligencia: 1, resistencia: 1, carisma: 1, suerte: 1 }));
+  assert.strictEqual(P.dinero(10235), '1 corona 2 lunas 35 cobres');
+  Object.keys(D.ciudades).forEach((ciudad) => {
+    const s = partida('mago', { ciudad });
+    assert.ok(J.misionesVisibles(s).length > 0, ciudad);
+    assert.ok(J.validar(copia(s)), ciudad);
+  });
+});
+
+prueba('muerte real y mundo persistente', () => {
+  const s = dios();
+  s.personaje.repGremio = 100;
+  assert.strictEqual(J.hacerMision(s, 'colmilloroto', rng).resultado, 'victoria');
+  const p = s.personaje;
+  p.stats = Object.fromEntries(D.stats.map(([k]) => [k, 1]));
+  p.arma = { id: 'espada0', durabilidad: 10 };
+  p.armadura = 'ropa';
+  p.tactica = { pocion: 0, retirada: 0, apagadas: ['poderoso', 'guardia'] };
+  for (let i = 0; i < 60 && s.personaje; i += 1) { p.pv = 1; J.hacerMision(s, 'lobo', rng); }
+  assert.strictEqual(s.personaje, null);
+  assert.strictEqual(s.mundo.vidas.length, 1);
+  const dia = s.mundo.dia;
+  J.nacer(s, opciones('mago'));
+  assert.strictEqual(s.mundo.dia, dia);
+  assert.strictEqual(s.personaje.cobre, D.origenes.cazadores.cobre);
+  s.personaje.repGremio = 100;
+  assert.ok(!J.misionesVisibles(s).some((m) => m.id === 'colmilloroto'));
+});
+
+prueba('partidas de versiones anteriores', () => {
+  const v1 = copia(partida('picaro'));
+  v1.version = 1;
+  ['noticias', 'guerras', 'plagas', 'dueños', 'migracion', 'codice', 'logros', 'arcos', 'personas', 'siguienteId', 'reinos', 'clanes'].forEach((k) => delete v1.mundo[k]);
+  const p = v1.personaje;
+  const nuevos = ['oficioXP', 'recetas', 'ramas', 'maestria', 'efectos', 'fama', 'visitadas', 'carga', 'arena', 'expedicion', 'superadas', 'bendiciones', 'menores', 'devocion',
+    'creencia', 'maldicion', 'cordura', 'protector', 'clan', 'afinidad', 'visto', 'pareja', 'casado', 'embarazo', 'casas', 'cofre', 'estatus', 'favor', 'tierras', 'ejercito',
+    'companeros', 'corte', 'sentencia', 'accesorio', 'bestias', 'bestia', 'arcos', 'personaId', 'apellido', 'fatiga', 'edadInicial', 'cartas', 'siguienteCarta', 'deudas', 'rivales', 'acompanante', 'hablado'];
+  nuevos.forEach((k) => delete p[k]);
+  p.cobre = 777;
+  const nueva = J.migrar(v1);
+  assert.ok(J.validar(nueva));
+  assert.strictEqual(nueva.personaje.cobre, 777);
+  assert.ok(nueva.mundo.personas[nueva.personaje.personaId].jugador);
+  J.dormir(nueva, false);
+  // La versión anterior no conocía el reloj por horas ni la vida de la gente.
+  const v3 = copia(partida('monje'));
+  v3.version = 3;
+  ['hora', 'historias', 'poblado'].forEach((k) => delete v3.mundo[k]);
+  ['fatiga', 'edadInicial', 'cartas', 'siguienteCarta', 'deudas', 'rivales', 'acompanante', 'hablado'].forEach((k) => delete v3.personaje[k]);
+  v3.mundo.tramo = 2;
+  const tres = J.migrar(v3);
+  assert.ok(J.validar(tres));
+  assert.strictEqual(tres.mundo.hora, 21);
+  assert.ok(Array.isArray(tres.mundo.historias));
+  J.nuevoDia(tres, { rng });
+  assert.ok(!J.validar({ version: 99 }));
+  assert.ok(!J.validar(null));
+});
+
+prueba('viajes y calendario', () => {
+  const s = dios();
+  assert.strictEqual(J.textoFecha(121), '1 de Primavera de 848');
+  Object.keys(D.ciudades).forEach((c) => {
+    curar(s.personaje);
+    if (s.personaje.ciudad !== c) assert.ok(W.viajar(s, c, rng), c);
+    assert.strictEqual(s.personaje.ciudad, c);
+  });
+  assert.ok(s.personaje.visitadas.length >= 27);
+  assert.strictEqual(W.viajar(s, s.personaje.ciudad), null);
+  const antes = s.mundo.dia;
+  W.pasarDias(s, 400, rng);
+  assert.strictEqual(s.mundo.dia, antes + 400);
+  assert.ok(s.mundo.noticias.length > 0 && s.mundo.noticias.length <= 80);
+});
+
+prueba('guerras: empiezan, se combaten y cambian el mapa', () => {
+  const s = dios();
+  s.mundo.guerras = [];
+  W.declarar(s, 'Aldenmar', 'Varkhan', 6, rng);
+  assert.ok(W.combatirGuerra(s, 0, rng).resultado === 'victoria');
+  assert.strictEqual(s.mundo.guerras[0].apoyo[0], 1);
+  s.mundo.guerras[0].apoyo[0] = 100;
+  W.pasarDias(s, 10, rng);
+  assert.ok(!s.mundo.guerras.some((g) => g.a === 'Aldenmar' && g.b === 'Varkhan' && g.desde === 1));
+  assert.ok(s.mundo.cronica.some((c) => c.texto.includes('Aldenmar vence a Varkhan')));
+});
+
+prueba('comercio con beneficio entre ciudades', () => {
+  const s = dios('guerrero', { oficios: ['Mercader', 'Minero'] });
+  const p = s.personaje;
+  p.ciudad = 'Qazhar';
+  const antes = p.cobre;
+  assert.strictEqual(W.comerciar(s, 'especias', 20), 20);
+  assert.strictEqual(W.comerciar(s, 'especias', 999), W.capacidad(p) - 20);
+  p.ciudad = 'Paso del Lobo';
+  W.comerciar(s, 'especias', -999);
+  assert.ok(p.cobre > antes);
+  assert.ok(p.oficioXP.Mercader > 0);
+});
+
+prueba('mazmorras y tesoro único', () => {
+  const s = dios();
+  const p = s.personaje;
+  p.repGremio = 20000;
+  for (const m of D.mazmorras) {
+    p.ciudad = m.ciudad;
+    assert.ok(W.entrar(s, m.id), m.id);
+    for (let i = 0; i <= m.salas.length; i += 1) {
+      curar(p);
+      assert.strictEqual(W.bajar(s, rng).resultado, 'victoria', m.id);
+    }
+    assert.strictEqual(p.expedicion, null);
+  }
+  assert.strictEqual(p.superadas.length, 10);
+  assert.ok(p.armasGuardadas.some((a) => a.id === 'colmillo_aldor'));
+});
+
+prueba('jefes de mundo en su fecha', () => {
+  const s = dios();
+  const j = D.jefesMundo[0];
+  s.personaje.ciudad = j.ciudad;
+  assert.strictEqual(W.cazarJefe(s, j.id), null);
+  s.mundo.dia = j.dia;
+  assert.strictEqual(W.cazarJefe(s, j.id, rng).resultado, 'victoria');
+  assert.ok(s.mundo.jefesMuertos[j.id]);
+});
+
+prueba('arena y torneo', () => {
+  const s = dios();
+  assert.strictEqual(W.arena(s, rng).resultado, 'victoria');
+  s.mundo.dia = 14;
+  curar(s.personaje);
+  assert.strictEqual(W.torneo(s, rng).resultado, 'victoria');
+  assert.strictEqual(s.personaje.arena.torneos, 1);
+  assert.strictEqual(W.torneo(s, rng), null);
+});
+
+prueba('oficios: recolectar, fabricar, obra maestra y elixires', () => {
+  const s = partida();
+  const p = s.personaje;
+  assert.strictEqual(O.recolectar(s, 'cantera', rng), null);
+  p.cobre = 1000;
+  assert.ok(P.comprar(p, 'pico'));
+  assert.ok(!P.comprar(p, 'hierro'));
+  assert.ok(!P.comprar(p, 'espada3'));
+  for (let i = 0; i < 20; i += 1) O.recolectar(s, 'cantera', rng);
+  assert.ok(O.fabricar(s, 'lingote_hierro', { veces: 5 }));
+  assert.ok(O.fabricar(s, 'espada1'));
+  p.oficioXP.Herrero = 2000;
+  p.mochila = { lingote_plata: 40, cristal: 20, piedra_troll: 3, lingote_hierro: 2 };
+  assert.ok(O.entregar(s, 'maestra_espada'));
+  assert.strictEqual(O.fabricar(s, 'maestra_espada', { nombre: ' ' }), null);
+  assert.ok(O.fabricar(s, 'maestra_espada', { nombre: 'Alba' }));
+  P.equiparArma(p, p.armasGuardadas.length - 1);
+  assert.strictEqual(p.arma.nombre, 'Alba');
+  assert.ok(X.reforjar(s, rng));
+  p.mochila = { elixir_fuerza: 2 };
+  P.usarConsumible(p, 'elixir_fuerza');
+  P.usarConsumible(p, 'elixir_fuerza');
+  assert.strictEqual(p.efectos.length, 1);
+  curar(p);
+  for (let i = 0; i < 3; i += 1) J.pelear(s, ['rata'], 1, rng);
+  assert.strictEqual(p.efectos.length, 0);
+});
+
+prueba('encantar, accesorios, forja de élite y doma', () => {
+  const s = dios('cazador', { oficios: ['Encantador', 'Joyero'] });
+  const p = s.personaje;
+  p.mochila = { cristal: 1, anillo_fuerza: 1, amuleto_vida: 1 };
+  assert.ok(X.encantar(s, 'ardiente'));
+  assert.ok(X.equiparAccesorio(p, 'anillo_fuerza'));
+  assert.ok(P.bonos(p).stats.fuerza === 4);
+  assert.ok(X.equiparAccesorio(p, 'amuleto_vida'));
+  assert.strictEqual(p.mochila.anillo_fuerza, 1);
+  p.repGremio = 20000;
+  p.ciudad = 'Forja Alta';
+  assert.ok(W.enForja(p).includes('arco6') && P.comprar(p, 'arco6'));
+  p.ciudad = 'Mirell';
+  assert.ok(!P.comprar(p, 'arco6'));
+  for (let i = 0; i < 80 && !p.bestias.length; i += 1) { curar(p); J.pelear(s, ['lobo'], 1, rng); }
+  assert.ok(p.bestias.includes('lobo') && p.bestia === 'lobo');
+  assert.strictEqual(P.bonos(p).companeros.length, 1);
+});
+
+prueba('especializaciones', () => {
+  const s = partida();
+  const p = s.personaje;
+  assert.strictEqual(J.prueba(s, 'caballero', rng), null);
+  p.nivel = 40;
+  p.repGremio = 1500;
+  p.pv = 1;
+  p.tactica.retirada = 0;
+  assert.strictEqual(J.prueba(s, 'caballero', rng).resultado, 'derrota');
+  assert.ok(s.personaje && !p.ramas.length);
+  Object.keys(p.stats).forEach((k) => { p.stats[k] = 3000; });
+  for (const rama of ['caballero', 'berserker', 'caballero']) {
+    curar(p);
+    assert.strictEqual(J.prueba(s, rama, rng).resultado, 'victoria');
+  }
+  assert.strictEqual(p.maestria, 'caballero');
+  assert.strictEqual(J.etapa(p), null);
+});
+
+prueba('religiones', () => {
+  const s = dios();
+  const p = s.personaje;
+  p.ciudad = 'Varkhan';
+  assert.ok(S.devocion(s, 'varkul') && S.devocion(s, 'varkul'));
+  assert.strictEqual(S.devocion(s, 'varkul'), null, 'falta la prueba');
+  p.victorias = 25;
+  assert.ok(S.devocion(s, 'varkul'));
+  assert.ok(p.bendiciones.includes('varkul') && P.bonos(p).primerCritico === 1);
+  assert.ok(S.renunciar(s, 'varkul') && p.maldicion > 0);
+  p.ciudad = 'Puente Viejo';
+  assert.ok(S.ofrendaMenor(s, 'keth'));
+  assert.ok(S.abrazar(s, 'viejos'));
+  p.bendiciones = ['devorador'];
+  p.cordura = 3;
+  W.pasarDias(s, 10, rng);
+  assert.strictEqual(s.personaje, null, 'la locura termina la vida');
+  assert.ok(s.mundo.vidas[0].causa.includes('razón'));
+});
+
+prueba('clanes', () => {
+  const s = dios();
+  const p = s.personaje;
+  p.repGremio = 100;
+  assert.ok(S.unirse(s, 'leon'));
+  assert.ok(!S.unirse(s, 'cuervo'), 'la pertenencia es permanente');
+  curar(p);
+  assert.strictEqual(S.misionClan(s, rng).resultado, 'victoria');
+  p.clan.puntos = 70;
+  assert.ok(A.ganchos.habilidades.flatMap((f) => f(p)).some((h) => h.id === 'c_leon'));
+
+  const f = dios();
+  f.personaje.estatus = 3;
+  assert.ok(S.fundar(f, 'Los Buitres', '#112233'));
+  for (let i = 0; i < 5; i += 1) assert.ok(S.reclutar(f, rng));
+  f.mundo.clanes[0].miembros.forEach((m) => { m.poder = 30; });
+  assert.strictEqual(S.conquistar(f, rng).resultado, 'victoria');
+  assert.deepStrictEqual(f.mundo.clanes[0].territorios, ['Aldenmar']);
+  W.pasarDias(f, 5, rng);
+  assert.ok(S.retirar(f) > 0);
+  J.morir(f, { nombre: 'prueba' });
+  assert.ok(f.mundo.clanes[0].npc);
+});
+
+prueba('familia, estatus, reino y herencia', () => {
+  const s = dios('guerrero');
+  const p = s.personaje;
+  const x = soltero(s);
+  while ((p.afinidad[x.id] || 0) < 80) { L.tratar(s, x.id, 'regalar', rng); J.avanzar(s, 3); }
+  assert.ok(L.emparejar(s, x.id) && L.casar(s));
+  p.estatus = 1;
+  assert.ok(L.comprarCasa(s));
+  for (let i = 0; i < 40 && !p.embarazo; i += 1) L.buscarHijo(s, rng);
+  assert.ok(p.embarazo);
+  W.pasarDias(s, 100, rng);
+  const hijo = L.hijos(s, p.personaId)[0];
+  assert.ok(hijo && hijo.razas.length >= 1 && hijo.apellido === p.apellido);
+  p.menores.push('thessa');
+  W.pasarDias(s, 14 * 120, rng);
+  assert.ok(L.edad(s, hijo) >= 14 && hijo.independiente);
+
+  p.estatus = 0;
+  p.fama.Aldenmar = 900;
+  p.fama.Mirell = 900;
+  p.favor = 50;
+  p.repGremio = 20000;
+  p.cobre = 5000000;
+  for (let i = 0; i < 4; i += 1) assert.ok(L.ascender(s), `ascenso ${i}`);
+  for (const ciudad of ['Aldenmar', 'Valdor', 'Mirell']) { p.ciudad = ciudad; assert.ok(L.comprarTierra(s), ciudad); p.estatus = Math.max(p.estatus, 4); }
+  p.ciudad = 'Aldenmar';
+  assert.ok(L.ascender(s) && L.ascender(s));
+  for (let i = 0; i < 8; i += 1) L.reclutarSoldados(s);
+  assert.ok(L.ascender(s), 'duque');
+  assert.ok(L.fundarReino(s, 'Valleclaro', '#00aa88'));
+  assert.strictEqual(W.dueño(s, 'Aldenmar'), 'Valleclaro');
+  assert.ok(L.accionReino(s, 'tropas'));
+  assert.ok(L.accionReino(s, 'impuestos', 2));
+  assert.ok(L.accionReino(s, 'embajada', 'Mirell', rng));
+  W.pasarDias(s, 30, rng);
+  for (let i = 0; i < 400; i += 1) W.pasarDias(s, 1, () => 0.002);
+  const fundado = s.mundo.reinos[0];
+  if (!fundado.caido) fundado.territorios.forEach((c) => assert.strictEqual(W.dueño(s, c), 'Valleclaro', c));
+  curar(p);
+  assert.ok(J.validar(copia(s)));
+
+  const heredero = L.heredero(s, p);
+  assert.ok(heredero.padres.includes(p.personaId), 'hereda un hijo');
+  J.morir(s, { nombre: 'prueba' });
+  const reino = s.mundo.reinos[0];
+  assert.ok(reino.npc && reino.monarcaId === heredero.id);
+  J.nacer(s, opciones('mago'));
+  assert.strictEqual(s.personaje.estatus, 0);
+  assert.strictEqual(L.miReino(s), null);
+  for (let i = 0; i < 600; i += 1) { s.mundo.dia += 1; J.nuevoDia(s, { rng }); }
+  assert.ok(J.validar(copia(s)));
+});
+
+prueba('compañeros y vejez', () => {
+  const s = dios();
+  const p = s.personaje;
+  const x = soltero(s);
+  p.afinidad[x.id] = 30;
+  assert.ok(L.reclutarCompanero(s, x.id));
+  assert.strictEqual(P.bonos(p).companeros[0].nombre, x.nombre);
+  s.mundo.personas[p.personaId].nacido = s.mundo.dia - 200 * 120;
+  W.pasarDias(s, 3000, rng);
+  assert.strictEqual(s.personaje, null);
+  assert.ok(s.mundo.vidas[0].causa.includes('viejo'));
+});
+
+prueba('historias, Códice y logros', () => {
+  const s = dios();
+  const p = s.personaje;
+  p.repGremio = 20000;
+  p.bendiciones = ['dama'];
+  p.mochila = { lingote_hierro: 50, lingote_plata: 50, gema: 20, flor_luna: 20 };
+  for (const a of D.arcos) {
+    p.ciudad = a.pasos[0].ciudad;
+    assert.ok(X.historias(s).some((x) => x.id === a.id), a.id);
+    for (const paso of a.pasos) {
+      p.ciudad = paso.ciudad;
+      curar(p);
+      assert.strictEqual(X.avanzarHistoria(s, a.id, rng).resultado, 'victoria', a.id);
+    }
+    assert.ok(X.decidir(s, a.id, 0), a.id);
+  }
+  assert.strictEqual(Object.keys(s.mundo.arcos).length, 20);
+  assert.ok(X.revisar(s).some((l) => l.id === 'historias'));
+  assert.ok(A.codex.total(s).porcentaje > 0);
+  assert.ok(X.taberna(s, rng));
+});
+
+prueba('progresión sin conexión', () => {
+  const s = partida();
+  assert.strictEqual(W.alVolver(s, 1000), null);
+  const r = W.alVolver(s, 1000 + 7200000 * 100, rng);
+  assert.strictEqual(r.dias, 14);
+  assert.strictEqual(s.mundo.dia, 15);
+});
+
+prueba('el reloj, el cansancio, los horarios y la edad', () => {
+  const s = partida('guerrero', { edad: 24, cumple: 5 });
+  const p = s.personaje;
+  const T = A.tiempo;
+  assert.strictEqual(s.mundo.hora, 7);
+  assert.strictEqual(T.edad(s), 24);
+  assert.strictEqual(T.diasParaCumple(s), 4);
+  J.pasarHoras(s, 17);
+  assert.strictEqual(s.mundo.dia, 2);
+  assert.strictEqual(s.mundo.hora, 0);
+  assert.strictEqual(s.mundo.tramo, 2);
+  assert.ok(p.fatiga > 40);
+  J.pasarHoras(s, 12);
+  assert.strictEqual(p.fatiga, 87);
+  p.fatiga = 95;
+  assert.ok(P.bonos(p).dano < 0);
+  J.dormir(s, true);
+  assert.strictEqual(s.mundo.hora, 7);
+  assert.strictEqual(p.fatiga, 0);
+  assert.ok(T.abierto(s, 'mercado') && !T.abierto(s, 'arena') && !T.abierto(s, 'taberna'));
+  assert.strictEqual(T.esperarApertura(s, 'taberna'), 5);
+  W.pasarDias(s, 10, rng);
+  assert.strictEqual(T.edad(s), 25);
+  assert.ok(D.climas[T.clima(s, 'Qazhar')]);
+});
+
+prueba('naces en un mundo habitado, con familia', () => {
+  const s = partida('mago', { origen: 'herrero' });
+  const p = s.personaje;
+  const yo = s.mundo.personas[p.personaId];
+  const gente = Object.values(s.mundo.personas).filter((x) => !x.muerto && !x.jugador);
+  assert.ok(gente.length >= 180);
+  Object.keys(D.ciudades).forEach((c) => assert.ok(gente.some((x) => x.ciudad === c), c));
+  assert.strictEqual(yo.padres.length, 2);
+  yo.padres.forEach((id) => assert.ok(!s.mundo.personas[id].muerto && A.vida.relacion(s, s.mundo.personas[id]) === 'familia'));
+  assert.ok(p.cartas.length === 1 && s.mundo.guerras.length >= 1 && s.mundo.historias.length > 5);
+  assert.ok(p.rivales.length === 2);
+  const h = partida('mago', { origen: 'huerfano' });
+  assert.ok(h.mundo.personas[h.personaje.personaId].padres.every((id) => h.mundo.personas[id].muerto));
+  assert.ok(h.personaje.cartas.length === 1);
+});
+
+prueba('la gente vive: un año entero sin ti', () => {
+  const s = partida();
+  const antes = new Set(s.mundo.historias.map((h) => h.texto));
+  const rangos = () => Object.values(s.mundo.personas).filter((x) => x.generacion).reduce((t, x) => t + (x.rep || 0), 0);
+  const r0 = rangos();
+  for (let i = 0; i < 120; i += 1) { s.mundo.dia += 1; J.nuevoDia(s, { rng }); }
+  assert.ok(s.mundo.historias.some((h) => !antes.has(h.texto)));
+  assert.ok(rangos() > r0, 'tu quinta progresa');
+  const vivos = Object.values(s.mundo.personas).filter((x) => !x.muerto);
+  assert.ok(vivos.length > 150 && Object.keys(s.mundo.personas).length < 600, `población ${vivos.length}`);
+  assert.ok(vivos.some((x) => Object.keys(x.vinculos || {}).length > 0));
+  assert.ok(s.personaje.cartas.length >= 1 && s.personaje.cartas.length <= 5);
+  assert.ok(A.vida.clasificacion(s).some((x) => x.yo));
+  assert.ok(J.validar(copia(s)));
+});
+
+prueba('hablar, retar, acompañar y responder cartas', () => {
+  const V = A.vida;
+  const s = dios();
+  const p = s.personaje;
+  const x = soltero(s);
+  assert.ok(V.saludo(s, x).length > 3);
+  ['metas', 'rumores', 'consejo'].forEach((t) => { x.ciudad = p.ciudad; assert.ok(V.hablar(s, x.id, t, rng), t); });
+  assert.strictEqual(V.hablar(s, x.id, 'consejo', rng), null);
+  p.afinidad[x.id] = 50;
+  assert.ok(V.hablar(s, x.id, 'acompanar', rng));
+  assert.ok(P.bonos(p).companeros.some((c) => c.nombre === x.nombre));
+  curar(p);
+  assert.strictEqual(V.retar(s, x.id, rng).resultado, 'victoria');
+  let atendidas = 0;
+  for (let i = 0; i < 400 && s.personaje; i += 1) {
+    p.cartas = [];
+    if (!V.nuevaCarta(s, rng)) continue;
+    const c = p.cartas[0];
+    const quien = s.mundo.personas[c.de];
+    p.ciudad = quien.ciudad;
+    if (c.tipo === 'encargo') p.mochila[c.datos.objeto] = 20;
+    curar(p);
+    const op = V.opciones(s, c)[0];
+    assert.ok(op.puede, `${c.tipo}: ${op.porque}`);
+    assert.ok(V.responder(s, c.id, op.id, rng), c.tipo);
+    atendidas += 1;
+  }
+  assert.ok(atendidas > 300);
+  W.pasarDias(s, 30, rng);
+  assert.strictEqual(p.deudas.filter((d) => d.dia < s.mundo.dia).length, 0);
+});
+
+console.log(`Pruebas del motor: OK (${grupos} grupos)`);
