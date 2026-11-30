@@ -9,7 +9,21 @@
 
   U.codiceTab = 'eventos';
   U.codiceBusca = '';
-  const TABS = { personas: 'Personas', lugares: 'Lugares', eventos: 'Eventos', objetos: 'Objetos y leyendas' };
+  const TABS = { personas: 'Personas', lugares: 'Lugares', eventos: 'Eventos', historia: 'Historia', objetos: 'Objetos y leyendas' };
+  act.peticion = (v) => U.resolver(A.historias.cumplir(U.estado, v));
+  // La memoria larga: dinastías, guerras, ciudades, clanes, mazmorras y lo que tú has cambiado.
+  function historia(s) {
+    const huellas = (s.mundo.huellas || []).slice().reverse().map((h) => ficha(`Tu huella · ${J.textoFecha(h.dia)}`, h.texto));
+    const casas = Object.entries(D.dinastias).map(([reino, [casa, reyes]]) => ficha(`${reino} · ${casa}`, `Quienes gobernaron antes. Hoy: ${A.guia.gobernante(s, reino)}.`, [],
+      `<ol class="reyes">${reyes.map((x) => `<li><b>${esc(x.nombre)}</b> (${x.desde}–${x.hasta}). ${esc(x.hecho)}</li>`).join('')}</ol>`));
+    const guerras = D.guerrasPasadas.map((g) => ficha(`${g.nombre} (${g.desde}–${g.hasta})`, `${g.bandos}. ${g.causa}`, [],
+      `<ul>${g.batallas.map((b) => `<li>${esc(b)}</li>`).join('')}</ul><p class="resto">${esc(g.consecuencia)}</p>`));
+    const ciudades = Object.entries(D.historiaCiudad).map(([c, t]) => ficha(c, t, [['lugares', c]]));
+    const clanes = D.clanes.map((c) => { const h = D.historiaClan[c.id]; return h ? ficha(c.nombre, `Fundado ${h.anio < 0 ? `${-h.anio} antes de la Caída` : `en el año ${h.anio}`} por ${h.fundador}. ${h.hecho}`, c.ciudades.map((x) => ['lugares', x])) : ''; });
+    const mazmorras = D.mazmorras.map((m) => ficha(m.nombre, D.historiaMazmorra[m.id] || m.texto, [['lugares', m.ciudad]]));
+    const bloque = (titulo, fichas) => (fichas.length ? `<h3>${titulo}</h3>${fichas.join('')}` : '');
+    return `${bloque('Lo que has cambiado', huellas)}${bloque('Dinastías', casas)}${bloque('Guerras antiguas', guerras)}${bloque('Las ciudades', ciudades)}${bloque('Los clanes', clanes)}${bloque('Bajo tierra', mazmorras)}`;
+  }
   const enlace = (tab, texto) => `<button type="button" class="enlace" data-accion="codiceIr" data-valor="${tab}|${esc(texto)}">${esc(texto)}</button>`;
   // Cada ficha: título, un par de líneas y con qué se relaciona.
   const ficha = (titulo, texto, relacion = [], extra = '') => `<article class="ficha" data-ficha="${esc(llano(`${titulo} ${texto} ${relacion.map((r) => r[1]).join(' ')}`))}"><h4>${esc(titulo)}</h4><p>${esc(texto)}</p>${extra}
@@ -67,6 +81,7 @@
     if (U.codiceTab === 'personas') cuerpo = personas(s);
     else if (U.codiceTab === 'lugares') cuerpo = lugares(s);
     else if (U.codiceTab === 'eventos') cuerpo = eventos(s);
+    else if (U.codiceTab === 'historia') cuerpo = historia(s);
     else cuerpo = `${colecciones(s)}${anterior()}`;
     return `<section class="panel ancho"><div class="pestanas" role="tablist">${Object.entries(TABS).map(([v, n]) => `<button type="button" role="tab" aria-selected="${U.codiceTab === v}" class="chip${U.codiceTab === v ? ' activa' : ''}" data-accion="codiceTab" data-valor="${v}">${n}</button>`).join('')}</div>
       <input type="search" id="buscar-codice" placeholder="Buscar en esta pestaña…" aria-label="Buscar en el Códice" value="${esc(U.codiceBusca)}"><p class="tenue" id="nada-codice" hidden>Nada coincide con tu búsqueda.</p></section>

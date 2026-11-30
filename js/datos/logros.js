@@ -13,6 +13,11 @@
     return Object.values(gente).filter((x) => baja(x, 0)).length;
   };
 
+  // Todo enemigo entra en el triángulo: los ágiles como pícaros, el resto como guerreros.
+  Object.entries(D.enemigos).forEach(([id, e]) => { if (!e.arquetipo && !/^(maestro|jm_|rival)/.test(id)) e.arquetipo = e.agilidad > (e.armadura || 0) ? 'picaro' : 'guerrero'; });
+  // Las fieras heridas pelean con furia.
+  ['oso', 'alfa', 'troll', 'reytroll', 'colmilloroto', 'golem', 'grifo', 'mordek'].forEach((id) => { if (D.enemigos[id]) D.enemigos[id].furia = true; });
+
   D.familiasLogro = { combate: 'Combate', familia: 'Familia', comercio: 'Comercio', exploracion: 'Exploración', rarezas: 'Rarezas' };
   const anteriores = {
     primera: 'combate', rango_c: 'combate', rango_s: 'combate', rango_ss: 'combate', nivel10: 'combate', nivel40: 'combate', torneo: 'combate', dragon: 'combate', jefe: 'combate', seis: 'combate',

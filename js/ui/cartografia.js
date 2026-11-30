@@ -64,6 +64,13 @@
       const y = cs.reduce((t, c) => t + c.y, 0) / cs.length;
       return `<g class="niebla"><ellipse cx="${x}" cy="${y}" rx="95" ry="68" fill="url(#bruma)"/><text x="${x}" y="${y + 78}">Sin explorar</text></g>`;
     }).join('') : '';
+    // La niebla de un reino recién pisado se disipa a la vista.
+    const recien = visitadas && U.reinosVistos && U.reinosVistos.quien === s.personaje?.personaId ? [...reinosVistos].filter((r) => !U.reinosVistos.reinos.has(r)) : [];
+    if (visitadas && s.personaje) U.reinosVistos = { quien: s.personaje.personaId, reinos: reinosVistos };
+    const disipa = recien.map((r) => {
+      const cs = Object.values(D.ciudades).filter((c) => c.reino === r);
+      return `<g class="niebla disipa" pointer-events="none"><ellipse cx="${cs.reduce((t, c) => t + c.x, 0) / cs.length}" cy="${cs.reduce((t, c) => t + c.y, 0) / cs.length}" rx="95" ry="68" fill="url(#bruma)"/></g>`;
+    }).join('');
     const guerras = s.mundo.guerras.map((g) => {
       const centro = (r) => D.ciudades[D.capitales.find((c) => D.ciudades[c].reino === r)];
       const a = centro(g.a);
@@ -109,7 +116,7 @@
       <text class="mar" x="640" y="205" transform="rotate(68 640 205)">Mar de las Nueve Banderas</text><text class="mar" x="130" y="618">Aguas de Marea</text>
       <g class="rosa" transform="translate(98 90)"><circle r="30"/><path d="M0-42L7-7 42 0 7 7 0 42-7 7-42 0-7-7Z"/><path d="M0-42L0 0 7-7ZM42 0L0 0 7 7ZM0 42L0 0-7 7ZM-42 0L0 0-7-7Z" class="sombra"/><text y="-47">N</text></g>
       <rect class="orla" x="46" y="26" width="908" height="608"/><rect class="orla fina" x="52" y="32" width="896" height="596"/>
-      ${guerras}${destino}${niebla}${puntos}
+      ${guerras}${destino}${niebla}${puntos}${disipa}
       <g class="nubes" aria-hidden="true" pointer-events="none"><ellipse cx="0" cy="150" rx="70" ry="18"/><ellipse cx="-260" cy="430" rx="95" ry="22"/><ellipse cx="-520" cy="270" rx="55" ry="14"/></g></svg></div>
       <div class="fila leyenda">${leyenda.map(([n, c]) => `<span><i style="background:${esc(c)}"></i>${esc(n)}</span>`).join('')}</div>`;
   };

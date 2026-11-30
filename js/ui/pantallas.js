@@ -83,7 +83,10 @@
     if (total) U.avisar(`Vendes por ${P.dinero(total)}.`);
     return cambiar(total > 0);
   };
-  const vender = (id, n) => A.mercado.venderRapido(U.estado, id, n);
+  const vender = (id, n) => {
+    if (!A.mercado.plazaAbierta(U.estado) && D.objetos[id].clase !== 'arma') U.avisar('La plaza está cerrada: vende cuando abra algún puesto.');
+    return A.mercado.venderRapido(U.estado, id, n);
+  };
   act.vender = (v) => vendido(vender(v, Infinity));
   act.venderUno = (v) => vendido(vender(v, 1));
   act.venderTodo = () => {

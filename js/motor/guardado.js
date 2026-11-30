@@ -1,4 +1,4 @@
-// Guardado local: tres ranuras en un solo documento versionado (IndexedDB y localStorage),
+// Guardado local: cinco ranuras en un solo documento versionado (IndexedDB y localStorage),
 // con copia anterior, migración de la partida única y exportación a archivo.
 (function () {
   const A = (globalThis.A = globalThis.A || {});
@@ -14,7 +14,7 @@
   let db = null;
   let marca = 0; // para contar el tiempo jugado
 
-  G.RANURAS = 3;
+  G.RANURAS = 5;
   const vacio = () => ({ v: 2, lastSlot: 0, slots: Array(G.RANURAS).fill(null), ajustes: {}, salon: [], guardado: 0 });
   G.datos = vacio();
   G.copiaAnterior = null;
@@ -225,7 +225,7 @@
     const enlace = document.createElement('a');
     enlace.href = URL.createObjectURL(blob);
     const p = s.personaje;
-    enlace.download = `aldorath-${p ? p.nombre.replace(/[^\p{L}\p{N}]+/gu, '-') : 'mundo'}-dia-${s.mundo.dia}.aldorath`;
+    enlace.download = `aldorath-ranura${G.datos.lastSlot + 1}-${p ? p.nombre.replace(/[^\p{L}\p{N}]+/gu, '-') : 'mundo'}-dia-${s.mundo.dia}.aldorath`;
     enlace.click();
     setTimeout(() => URL.revokeObjectURL(enlace.href), 1000);
   };

@@ -17,7 +17,7 @@ de vez en cuando desde **Héroe → Partida**. Si ya tenías una partida de prue
 Tras crear el personaje (diez pasos), un mentor te guía jugando: recado, elegir técnica, primera pelea sin riesgo, decidir
 destino y dormir. Al terminar recibes una poción y una técnica. Se puede saltar y repetir desde **Partida**.
 
-En el teléfono hay cinco botones abajo: Inicio, Mapa, Gremio, Bolsa y **Dormir**.
+Abajo hay cinco botones en cualquier pantalla: Inicio, Mapa, Gremio, Bolsa y **Dormir**.
 
 ## El mundo
 
@@ -35,11 +35,11 @@ En el teléfono hay cinco botones abajo: Inicio, Mapa, Gremio, Bolsa y **Dormir*
 | Técnicas | Cuatro equipadas, cinco rangos por escuela, 12 maestros con horario, tratados y práctica en combate |
 | Mercado y comercio | Puestos con tendero y horario, carromato ambulante, regateo, demanda semanal, rutas sugeridas y caravanas |
 | Mapa | Pergamino con costas, símbolos, rosa de los vientos, niebla en lo no explorado y acercamiento |
-| Partidas | Tres ranuras: cargar, duplicar, exportar, importar y borrar con doble confirmación; la partida antigua pasa sola a la ranura 1 |
+| Partidas | Cinco ranuras: cargar, duplicar, exportar, importar y borrar con doble confirmación; la partida antigua pasa sola a la ranura 1 |
 | Sensaciones | Golpes con destello y sacudida, barras con rastro, confeti de nivel y victoria, noche al dormir, cielo por hora y clima; tres niveles de efectos |
-| Vecindad | 20 personas por capital y 12 por ciudad, rutina propia, cita semanal de cada ciudad, rumores y sucesos |
+| Vecindad | Tenderos, maestros y dos personas con historia propia en cada ciudad, además de los vecinos; rutina propia, cita semanal de cada ciudad, rumores y sucesos |
 | Pasado | Prehistoria distinta en cada mundo (3 eras, 15 sucesos) con rastros visitables; Códice en cuatro pestañas y saga familiar |
-| Volver | Tablero de hoy, tres encargos por día real, racha, reto semanal, siguiente paso, 68 logros con premio y salón de la fama |
+| Volver | Plaza en pestañas que caben en una pantalla, tres encargos por día real, racha, reto semanal, siguiente paso, 68 logros con premio y salón de la fama |
 | Legado | Al empezar de nuevo puedes heredar nombre, arma o sangre, o aceptar el reto «Dinastía de hierro» |
 
 ## Interfaz
@@ -73,6 +73,7 @@ En el teléfono hay cinco botones abajo: Inicio, Mapa, Gremio, Bolsa y **Dormir*
 | Familia | La mitad de los hijos son mestizos; la gestación depende de la sangre; la realeza pide ser barón; comida 12 cobres al día |
 | Parejas | No hay regla de género para tener descendencia |
 | Viaje rápido | A una ciudad conocida, un día menos |
+| Arena | Un duelo al día en cada capital; las armas en guerra suben un 20 % |
 | Moneda | Todo se calcula en cobres y se muestra como coronas, lunas y cobres |
 | Cristales | Solo los vende el carromato en Qazhar y Veylmar |
 | Retratos | No hay: escudo y texto para generar la imagen (§25) |
@@ -82,6 +83,11 @@ En el teléfono hay cinco botones abajo: Inicio, Mapa, Gremio, Bolsa y **Dormir*
 | Fundar un reino | Duque, 3 tierras, 40 coronas, ejército de 80 o clan fuerte, y reconocimiento |
 
 ## De las auditorías, sin aplicar o aplicado de otra forma
+
+- Las cinco ranuras siguen en un solo documento (con copia anterior), no en una clave por ranura.
+- El jefe de mundo pega un 7,5 % más en vez de recortar las rondas: con más, clérigo y alquimista se hundían.
+- Quien juega no hereda stats reales del otro progenitor (los vecinos no tienen); se calculan por raza y talento.
+- La experiencia queda en 130 × nivel desde el 21; el documento de diseño original sigue diciendo 100 × nivel.
 
 - Las animaciones son propias (CSS y un lienzo pequeño): no se usan GSAP ni canvas-confetti, para no depender de descargas.
 - No hay sonido, ni temporadas con eventos cada diez años de juego; hay festivales, citas semanales y reto semanal.

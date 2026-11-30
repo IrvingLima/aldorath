@@ -45,6 +45,13 @@
   const FEMENINOS = new Set(['Alba', 'Clara', 'Elena', 'Greta', 'Irene', 'Leonor', 'Nuria', 'Sancha']);
   const MASCULINOS = new Set(['Bruno', 'Darío', 'Fermín', 'Hugo', 'Joaquín', 'Mateo', 'Octavio', 'Rodrigo']);
   // Cuando la suerte repite, se recorre toda la paleta y, agotada, se alarga el nombre.
+  // Qué finales suenan a mujer en cada cultura; el resto suena a hombre.
+  const FINALES_F = ['a', 'ena', 'ra', 'lia', 'ela', 'da', 'ga', 'ka', 'tha', 'wen', 'ith', 'ne', 'asi', 'ina', 'ana', 'fa', 'zah', 'qa', 'ha', 'dra', 'va', 'na', 'mara', 'ma', 'vi', 'ild', 'ni', 'mi', 'sa', 'nia', 'sha', 'ke', 'khet'];
+  const delGenero = (c, genero) => {
+    if (!genero) return c;
+    const f = c.finales.filter((x) => FINALES_F.includes(x) === (genero === 'mujer'));
+    return f.length ? { ...c, finales: f } : c;
+  };
   function libre(c, rng, ocupados) {
     const total = c.inicios.length * c.finales.length;
     const salto = Math.floor(rng() * total);
@@ -61,7 +68,7 @@
   }
   // Un nombre y un apellido de la tierra, sin repetir los prohibidos.
   A.bautizar = function (reino, rng, nombresRaza, ocupados = new Set(), apellidosVetados = new Set(), genero = null) {
-    const c = C[reino] || C.Aldenmar;
+    const c = delGenero(C[reino] || C.Aldenmar, genero);
     const ajenos = genero === 'mujer' ? MASCULINOS : genero === 'hombre' ? FEMENINOS : null;
     const deRaza = nombresRaza && ajenos ? nombresRaza.filter((n) => !ajenos.has(n)) : nombresRaza;
     let nombre;

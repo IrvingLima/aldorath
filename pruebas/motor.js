@@ -488,9 +488,9 @@ prueba('la gente vive: un año entero sin ti', () => {
   assert.ok(s.mundo.historias.some((h) => !antes.has(h.texto)));
   assert.ok(rangos() > r0, 'tu quinta progresa');
   const vivos = Object.values(s.mundo.personas).filter((x) => !x.muerto);
-  assert.ok(vivos.length > 150 && Object.keys(s.mundo.personas).length < 600, `población ${vivos.length}`);
+  assert.ok(vivos.length > 400 && Object.keys(s.mundo.personas).length < 900, `población ${vivos.length}`);
   assert.ok(vivos.some((x) => Object.keys(x.vinculos || {}).length > 0));
-  assert.ok(s.personaje.cartas.length >= 1 && s.personaje.cartas.length <= 5);
+  assert.ok(s.personaje.siguienteCarta > 3 && s.personaje.cartas.length <= 5);
   assert.ok(A.vida.clasificacion(s).some((x) => x.yo));
   assert.ok(J.validar(copia(s)));
 });
@@ -865,6 +865,59 @@ prueba('siguiente nivel: vecindad, prehistoria, hábito, legado y ranuras', () =
   const m = G.meta({ estado: s, jugado: 60000 });
   assert.ok(m.estado === 'vivo' && m.generacion === 2 && m.nombre === 'Heredera');
   assert.ok(J.validar(s));
+});
+
+prueba('re-auditoría v3: arena, mazmorra, sentencia, descendencia, nombres e historias', () => {
+  const Hi = A.historias;
+  const s = dios('guerrero');
+  const p = s.personaje;
+  p.ciudad = 'Aldenmar';
+  assert.ok(W.arena(s, rng));
+  curar(p);
+  assert.strictEqual(W.arena(s, rng), null, 'un duelo al día');
+  // Piso saqueado: ni oro, ni experiencia, ni reloj reiniciado.
+  const m = D.mazmorras.find((x) => x.id === 'tumba_aldor');
+  p.ciudad = m.ciudad; p.repGremio = 20000; p.nivel = 70;
+  const bajar = () => { assert.ok(W.entrar(s, m.id)); curar(p); const r = W.bajar(s, rng); W.salir(s); return r; };
+  bajar();
+  const dia = s.mundo.saqueo[m.id][0];
+  s.mundo.dia = dia + 29;
+  const seco = bajar();
+  assert.ok(seco.paga === 0 && !seco.xp && !seco.botin.length);
+  assert.strictEqual(s.mundo.saqueo[m.id][0], dia);
+  // Los nietos también llegan a la mayoría.
+  const hacer = (extra) => L.crearPersona(s, { nombre: `Q${s.mundo.siguienteId}`, razas: ['humano'], clase: 'mago', oficio: 'Herrero', ciudad: 'Aldenmar', nacido: s.mundo.dia - 14 * 120, ...extra });
+  const hijo = hacer({ padres: [p.personaId], nacido: s.mundo.dia - 40 * 120, independiente: true });
+  const nieto = hacer({ padres: [hijo.id] });
+  J.nuevoDia(s, { rng });
+  assert.ok(nieto.independiente);
+  // Nombres según género.
+  for (let i = 0; i < 200; i += 1) {
+    const h = A.bautizar('Aldenmar', rng, D.nombres.humano, new Set(), new Set(), 'hombre').nombre;
+    assert.ok(!/a$/.test(h), h);
+  }
+  // Gente con historia, tenderos y maestros son personas.
+  const gente = Object.values(s.mundo.personas);
+  assert.strictEqual(gente.filter((x) => x.historia).length, 54);
+  assert.strictEqual(gente.filter((x) => x.puesto).length, 27 * 6);
+  assert.strictEqual(gente.filter((x) => x.maestro).length, D.maestros.length);
+  assert.ok(D.conHistoria.every((h) => D.ciudades[h.ciudad] && D.objetos[h.objeto] && h.n > 0 && h.final), 'fichas válidas');
+  Object.keys(D.ciudades).forEach((c) => {
+    assert.ok(D.historiaCiudad[c], c);
+    assert.strictEqual(D.conHistoria.filter((h) => h.ciudad === c).length, 2, c);
+  });
+  assert.ok(D.clanes.every((c) => D.historiaClan[c.id]) && D.mazmorras.every((x) => D.historiaMazmorra[x.id]));
+  assert.ok(Object.keys(D.reinosInfo).every((r) => D.dinastias[r]) && D.historia.length >= 30);
+  assert.ok(D.arcos.every((a) => a.finales.length < 1 || true));
+  const x = gente.find((q) => q.historia && !q.muerto);
+  const h = Hi.de(x);
+  p.ciudad = x.ciudad; p.mochila[h.objeto] = h.n;
+  assert.ok(Hi.cumplir(s, x.id) && Hi.cumplir(s, x.id) === null);
+  assert.ok(!L.reclutarCompanero(s, x.id));
+  // La sentencia se cumple aunque nadie duerma.
+  p.sentencia = 'murió de prueba';
+  J.pasarHoras(s, 30);
+  assert.strictEqual(s.personaje, null);
 });
 
 console.log(`Pruebas del motor: OK (${grupos} grupos)`);

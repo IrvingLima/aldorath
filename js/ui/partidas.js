@@ -1,4 +1,4 @@
-// Tres ranuras: varias dinastías a la vez, sin pisarse.
+// Cinco ranuras: varias dinastías a la vez, sin pisarse.
 (function () {
   const A = globalThis.A;
   const { ui: U, guardado: G } = A;
@@ -51,8 +51,9 @@
     const i = Number(v);
     const m = G.meta(G.datos.slots[i]);
     const quien = `${m.nombre} ${m.casa}`.trim();
-    if (!(await U.confirmar(`Borrar la ranura ${i + 1}`, `Vas a borrar la dinastía de ${quien}, generación ${Math.max(1, m.generacion)}.`, 'Continuar'))) return undefined;
-    if (!(await U.confirmar('¿Seguro del todo?', `La historia de ${quien} se pierde para siempre. Si dudas, expórtala antes.`, 'Borrar para siempre'))) return undefined;
+    const conHistoria = m.nivel >= 5 || m.dia >= 30 || m.generacion > 1;
+    if (!(await U.confirmar(`Borrar la ranura ${i + 1}`, `Vas a borrar la dinastía de ${quien}: nivel ${m.nivel}, día ${m.dia}, generación ${Math.max(1, m.generacion)}.`, conHistoria ? 'Continuar' : 'Borrar'))) return undefined;
+    if (conHistoria && !(await U.confirmar('¿Seguro del todo?', `La historia de ${quien} se pierde para siempre. Si dudas, expórtala antes.`, 'Borrar para siempre'))) return undefined;
     await G.borrar(i);
     if (i !== G.datos.lastSlot) return undefined;
     await U.abrirPartida(null);
@@ -62,7 +63,9 @@
   act.importar = async (v, el) => {
     const archivo = el.files[0];
     if (!archivo) return undefined;
-    const i = el.dataset.valor === undefined || el.dataset.valor === '' ? G.datos.lastSlot : Number(el.dataset.valor);
+    let i = el.dataset.valor === undefined || el.dataset.valor === '' ? G.datos.lastSlot : Number(el.dataset.valor);
+    const activaOcupada = G.meta(G.datos.slots[G.datos.lastSlot]);
+    if ((el.dataset.valor === undefined || el.dataset.valor === '') && activaOcupada && activaOcupada.estado !== 'nuevo' && G.libre() >= 0) i = G.libre();
     let nueva;
     try {
       nueva = await G.importar(archivo);

@@ -12,6 +12,7 @@
     vistaDibujada = U.vista;
     pintar();
     U.fx.cielo();
+    U.fx.despues();
     if (cambia) U.fx.animar(app.querySelector('.pagina, .primer-dia, .portada'), 'entra', 260);
   };
   function pintar() {
@@ -244,7 +245,7 @@
     await U.abrirPartida(guardada);
     if (A.guardado.migrada && U.estado) {
       await U.guardar();
-      await U.dialogo('<h2>Ahora tienes tres ranuras</h2><p>Tu partida se ha movido a la ranura 1. La original queda guardada como respaldo. Las encontrarás en <strong>Partida</strong>.</p>', [['', 'Entendido', 'principal']]);
+      await U.dialogo('<h2>Ahora tienes cinco ranuras</h2><p>Tu partida se ha movido a la ranura 1. La original queda guardada como respaldo. Las encontrarás en <strong>Partida</strong>.</p>', [['', 'Entendido', 'principal']]);
     }
   })();
 })();

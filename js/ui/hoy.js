@@ -32,7 +32,8 @@
   };
   // En escritorio: Dormir arriba del menú y solo abierto el grupo en el que estás.
   U.menuAbierto = {};
-  U.menuLateral = () => `<nav class="menu" aria-label="Menú principal"><div class="marca">${R.logo(44)}<strong>ALDORATH</strong></div>
+  U.menuLateral = () => '<nav class="menu" hidden></nav>';
+  U.menuAgrupado = () => `<nav class="menu" aria-label="Menú principal"><div class="marca">${R.logo(44)}<strong>ALDORATH</strong></div>
     <div class="menu-dormir">${dormir('principal')}</div>
     ${U.menu.map(([grupo, icono, ids]) => {
     const actual = ids.includes(U.vista);
@@ -62,20 +63,59 @@
     const encargos = H.encargos(s).map((e) => `<li class="${e.cobrado ? 'hecho' : ''}"><span><strong>${e.texto}</strong><small>${e.cobrado ? 'Cobrado' : `${e.hecho} de ${e.meta} · ${P.dinero(e.premio)}`}</small></span>
       ${e.listo ? boton('cobrar', e.i, 'Cobrar', true, 'principal') : e.cobrado ? '<span aria-hidden="true">✓</span>' : boton('ir', e.vista, 'Ir')}</li>`).join('');
     const pasos = H.pasos(s).map((q) => `<button type="button" class="paso-siguiente" data-accion="ir" data-valor="${q.vista}"><span>${esc(q.texto)}</span>${U.barra('xp', Math.round(q.avance * 100), 100, '')}</button>`).join('');
-    return `<section class="panel ancho tablero vista-cielo"><h2>${esc(per.ciudad)} · Día ${s.mundo.dia} · ${T.momento(s.mundo.hora)}</h2>
+    const hoy = `<section class="panel ancho tablero vista-cielo"><h2>${esc(per.ciudad)} · Día ${s.mundo.dia} · ${T.momento(s.mundo.hora)}</h2>
       <div class="rejilla-hoy">
         ${fila('gente', `En la plaza: ${enPlaza} · fuera de casa: ${fuera.length}`, `${citaTexto}; ${mercado}.`, 'gente')}
         ${contrato ? fila('pergamino', `Encargo del gremio: ${contrato.nombre}`, `Rango ${contrato.rango} · ${P.dinero(J.pagaMision(per, contrato))}`, 'gremio') : fila('pergamino', 'El gremio', 'Sin contratos aquí', 'gremio')}
         ${fila('balanza', 'Tu negocio', per.resumenComercio ? esc(per.resumenComercio.split('Resultado:')[1] ? `Última ruta:${per.resumenComercio.split('Resultado:')[1]}` : per.resumenComercio) : `Carga ${W.cargaActual(per)} de ${W.capacidad(per)}`, 'comercio')}
         ${fila('corazon', 'Tu familia', familia, 'familia')}
       </div></section>
-      <section class="panel"><h2>Tu siguiente paso</h2><div class="pasos-siguientes">${pasos}</div></section>
-      <section class="panel"><h2>Encargos de hoy</h2><ul class="encargos">${encargos || '<li><span>Vuelve mañana.</span></li>'}</ul>
+      <section class="panel ancho siguiente"><h2>Tu siguiente paso</h2><div class="pasos-siguientes">${pasos}</div></section>`;
+    const listaEncargos = `<section class="panel ancho"><h2>Encargos de hoy</h2><ul class="encargos">${encargos || '<li><span>Vuelve mañana.</span></li>'}</ul>
         ${h ? `<p class="tenue">Racha: ${h.racha} ${h.racha === 1 ? 'día' : 'días'}${h.congelado ? ' (congelada una vez)' : ''}. El séptimo vale triple.</p>` : ''}
         ${s.mundo.retoSemanal ? `<p class="alerta">${s.mundo.retoSemanal.texto}</p>` : ''}</section>`;
+    return { hoy, encargos: listaEncargos };
   }
   const ciudad = vistas.ciudad;
-  vistas.ciudad = () => (G.activo(p()) ? ciudad() : `${tablero()}${ciudad()}`);
+  const PESTANAS = { hoy: 'Hoy', encargos: 'Encargos', lugares: 'Lugares', gente: 'Vecinos', descanso: 'Descanso', diario: 'Diario' };
+  U.pestana = 'hoy';
+  act.pestana = (v) => { U.pestana = v; };
+  // A qué pestaña pertenece cada bloque de la plaza.
+  function destino(titulo) {
+    if (/^Hoy en la plaza/.test(titulo)) return 'gente';
+    if (/^(Descanso|Trabajos)/.test(titulo)) return 'descanso';
+    if (/^(Tu diario|Lo que se cuenta|Noticias)/.test(titulo)) return 'diario';
+    if (/^(Primeros pasos|Tu primer día)/.test(titulo)) return 'encargos';
+    return 'lugares';
+  }
+  function repartir(html) {
+    const caja = document.createElement('template');
+    caja.innerHTML = html;
+    const grupos = {};
+    [...caja.content.querySelectorAll('section.panel, details.panel')].filter((e) => !(e.parentElement && e.parentElement.closest('section.panel, details.panel'))).forEach((e) => {
+      const t = e.querySelector('h2, summary');
+      const d = destino(t ? t.textContent.trim() : '');
+      if (e.tagName === 'DETAILS') e.open = true;
+      grupos[d] = (grupos[d] || '') + e.outerHTML;
+    });
+    return grupos;
+  }
+  vistas.ciudad = () => {
+    if (G.activo(p())) return ciudad();
+    const grupos = repartir(ciudad());
+    const t = tablero();
+    grupos.hoy = t.hoy;
+    grupos.encargos = `${t.encargos}${grupos.encargos || ''}`;
+    if (!grupos[U.pestana]) U.pestana = 'hoy';
+    const porCobrar = H.encargos(U.estado).filter((e) => e.listo).length;
+    return `<div class="ancho pestanas plaza-pestanas" role="tablist">${Object.entries(PESTANAS).filter(([k]) => grupos[k]).map(([k, n]) => `<button type="button" role="tab" aria-selected="${U.pestana === k}" class="chip${U.pestana === k ? ' activa' : ''}" data-accion="pestana" data-valor="${k}">${n}${k === 'encargos' && porCobrar ? `<span class="contador">${porCobrar}</span>` : ''}</button>`).join('')}</div>${grupos[U.pestana]}`;
+  };
+  // Los consejos que faltaban.
+  Object.assign(U.consejos, {
+    cartas: 'Las cartas caducan: responder a tiempo mantiene vivas las amistades.', corte: 'La corte se abre con estatus: sirve a la corona para subir.', reino: 'Un reino necesita tesoro, ejército y lealtad; los tres se vigilan cada día.',
+    historias: 'Cada historia acaba en una decisión que deja huella en el mundo.', calendario: 'Festivales, jefes y citas de la ciudad tienen día fijo.', codice: 'El Códice se llena jugando: viaja, escucha y visita ruinas.',
+    cronica: 'Aquí queda lo que pasa; la pestaña «Mi familia» cuenta solo lo tuyo.', partida: 'Tienes cinco ranuras. Exporta una copia de las partidas que te importen.',
+  });
   act.cobrar = async (v) => {
     const r = H.cobrar(U.estado, Number(v));
     if (!r) return;

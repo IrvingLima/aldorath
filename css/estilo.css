@@ -621,3 +621,90 @@ fieldset.legado .casilla { align-items: flex-start; }
   .estado .bolsa { min-width: 0; }
   .estado .reloj { max-width: 150px; }
 }
+
+/* ───── Una navegación para todas las pantallas ───── */
+.marco { grid-template-columns: minmax(0, 1fr); }
+.menu { display: none; }
+.submenu { display: flex; flex-wrap: wrap; gap: var(--e-2); margin-bottom: var(--e-3); }
+.barra-movil { position: fixed; inset: auto 0 0 0; z-index: 10; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--carbon-950); border-top: 1px solid var(--borde-fuerte); }
+.barra-movil button { flex-direction: column; gap: 2px; min-height: 56px; padding: var(--e-1) 0; border: 0; border-radius: 0; background: transparent; font-size: .85rem; }
+.barra-movil button[aria-current=true] { color: var(--oro-300); background: var(--superficie-2); }
+.barra-movil .dormir-barra { background: linear-gradient(180deg, #a8273c, #6f1626); color: #fff6e0; }
+.cuerpo { padding-bottom: 72px; }
+#avisos { bottom: 68px; }
+@media (min-width: 901px) {
+  .barra-movil button { flex-direction: row; justify-content: center; gap: var(--e-2); font-size: 1rem; }
+  .submenu button { min-height: 36px; }
+}
+@media (max-width: 900px) { .submenu { flex-wrap: nowrap; overflow-x: auto; } }
+
+/* Plaza en pestañas */
+.plaza-pestanas { margin-bottom: 0; }
+.tablero h2, .siguiente h2 { margin-bottom: var(--e-2); }
+@media (max-width: 620px) {
+  .plaza-pestanas { flex-wrap: nowrap; overflow-x: auto; }
+  .tablero .rejilla-hoy { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .fila-hoy { flex-direction: column; align-items: flex-start; gap: 2px; padding: 6px 8px; }
+  .fila-hoy strong { font-size: .85rem; }
+  .fila-hoy small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .78rem; }
+  .siguiente .paso-siguiente:nth-child(n+2) { display: none; }
+  .estado .quien span:nth-of-type(2) { display: block; font-size: .75rem; }
+  .reloj span span:nth-of-type(n+2) { display: block; font-size: .72rem; }
+}
+.historia-propia { margin: var(--e-3) 0; padding: var(--e-3); border-left: 3px solid var(--oro-500); background: var(--superficie-2); }
+.reyes, .ficha ul { padding-left: 1.2em; font-size: var(--t-s); }
+
+/* ───── Catálogo de animaciones ───── */
+.estado .reloj strong.desliza { display: inline-block; animation: desliza .45s ease-out; }
+@keyframes desliza { from { transform: translateY(-10px); opacity: 0; } }
+.moneda-vuela { position: fixed; z-index: 55; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff2b8, #c9a227 60%, #8a6a10); pointer-events: none; opacity: 0; animation: vuela .65s cubic-bezier(.4, 0, .6, 1) forwards; }
+@keyframes vuela { 10% { opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.6); opacity: .2; } }
+.velo-viaje { position: fixed; inset: 0; z-index: 48; display: grid; place-items: center; background: rgba(10, 8, 6, .92); pointer-events: none; animation: velo 1.5s ease-in-out forwards; }
+.velo-viaje div { width: min(420px, 90vw); text-align: center; }
+.velo-viaje svg { width: 100%; }
+.velo-viaje path { fill: none; stroke: #c9a227; stroke-width: 2; stroke-dasharray: 5 6; }
+.velo-viaje .viajero { fill: #f4e3a8; offset-rotate: 0deg; animation: recorre 1.2s ease-in-out .1s forwards; offset-distance: 0%; }
+.velo-viaje text { fill: #f4e9cf; font: 600 13px var(--f-texto); text-anchor: middle; }
+.velo-viaje strong { font: 700 var(--t-xl) var(--f-titulo); color: #f4e9cf; }
+@keyframes recorre { to { offset-distance: 100%; } }
+@keyframes velo { 0% { opacity: 0; } 15%, 80% { opacity: 1; } 100% { opacity: 0; } }
+.velo-muerte { position: fixed; inset: 0; z-index: 52; display: grid; place-items: center; background: #050304; pointer-events: none; animation: velo 1.6s ease-in forwards; }
+.velo-muerte span { font: 700 5rem var(--f-titulo); color: #b8a488; }
+.recien { animation: recien .6s ease-out; }
+@keyframes recien { 0% { transform: scale(.85); opacity: .2; } 60% { transform: scale(1.05); box-shadow: 0 0 0 3px var(--oro-300); } 100% { transform: none; } }
+.unidad.esquivando { animation: esquivando .25s ease-out; }
+@keyframes esquivando { 50% { transform: translateX(16px) skewX(-4deg); } }
+.unidad.caida { animation: caida .45s ease-in; }
+@keyframes caida { from { opacity: 1; transform: none; filter: none; } 50% { transform: translateY(8px) rotate(-3deg); } }
+.desenlace { animation: banner .35s cubic-bezier(.2, 1.4, .5, 1); }
+@keyframes banner { from { transform: scale(.7); opacity: 0; } }
+.desenlace p, #registro li { animation: entra .2s ease-out; }
+#avisos > * { animation: toast .28s ease-out; }
+@keyframes toast { from { transform: translateY(-14px); opacity: 0; } }
+details[open] > :not(summary) { animation: entra .22s ease-out; }
+.porque { animation: entra .25s ease-out; }
+.globo.asiente { animation: asiente .4s ease-out; }
+.globo.niega { animation: negar .4s linear; }
+@keyframes asiente { 40% { transform: translateY(4px); } 70% { transform: translateY(-2px); } }
+.mapa .halo { animation: pulso 1.6s ease-in-out infinite; }
+.mapa .niebla ellipse { transform-box: fill-box; animation: niebla 18s ease-in-out infinite alternate; }
+@keyframes niebla { from { transform: translateX(-6px); } to { transform: translateX(8px); } }
+.mapa .niebla.disipa ellipse { animation: disipa 1.8s ease-out forwards; }
+@keyframes disipa { from { opacity: 1; } to { opacity: 0; transform: scale(1.5); } }
+.union { display: flex; justify-content: center; }
+.union > :first-child { animation: izquierda .8s ease-out; }
+.union > :last-child { margin-left: -14px; animation: derecha .8s ease-out; }
+@keyframes izquierda { from { transform: translateX(-70px); opacity: 0; } }
+@keyframes derecha { from { transform: translateX(70px); opacity: 0; } }
+.cronica li:first-child { animation: entra .4s ease-out; }
+.cargando { display: grid; place-content: center; justify-items: center; gap: 12px; min-height: 80vh; }
+.cargando strong { font: 700 2rem var(--f-titulo); letter-spacing: .2em; color: var(--oro-300); }
+.cargando span { width: 200px; height: 4px; overflow: hidden; background: var(--borde); border-radius: 2px; }
+.cargando span::after { content: ""; display: block; width: 40%; height: 100%; background: var(--oro-300); animation: cargando 1s ease-in-out infinite; }
+@keyframes cargando { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+:root[data-efectos=reducidos] .moneda-vuela, :root[data-efectos=reducidos] .mapa .niebla ellipse { animation: none; display: none; }
+:root[data-efectos=reducidos] .mapa .niebla ellipse { display: inline; }
+:root[data-efectos=nada] .moneda-vuela, :root[data-efectos=nada] .velo-viaje, :root[data-efectos=nada] .velo-muerte, :root[data-efectos=nada] .niebla.disipa { display: none; }
+
+/* La plaza cabe entera: el rótulo de la sección sobra. */
+.pagina:has(.plaza-pestanas) .titulo-pagina { display: none; }

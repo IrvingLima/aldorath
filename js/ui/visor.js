@@ -122,7 +122,10 @@
         // Pausa de impacto en críticos y caídas.
         return s.critico || s.pv <= 0 ? 860 : 750;
       case 'esquiva':
-        if (animar) flotar(a.id, 'Esquiva', 'esquiva');
+        if (animar) {
+          flotar(a.id, 'Esquiva', 'esquiva');
+          U.fx.animar(document.getElementById(`u-${a.id}`), 'esquivando', 260);
+        }
         anotar(`${a.nombre} esquiva a ${de.nombre}${s.habilidad ? ` (${s.habilidad})` : ''}`);
         return 600;
       case 'cura':

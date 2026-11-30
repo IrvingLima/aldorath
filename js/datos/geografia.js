@@ -327,7 +327,7 @@
     const f = D.fuerzaRango.SS;
     D.enemigos[id] = {
       nombre, rango: 'SS', region: D.reinosInfo[D.ciudades[ciudadId].reino].continente, debilidad: extra.debilidad, unico: true,
-      pv: Math.round(f.pv * 8), dano: f.dano.map((x) => Math.round(x * 2)), armadura: f.armadura, agilidad: 20, xp: 8000,
+      pv: Math.round(f.pv * 8), dano: f.dano.map((x) => Math.round(x * 2.15)), armadura: f.armadura, agilidad: 20, xp: 8000,
       botin: [['trofeo_mundo', 100], ['corazon_bestia', 100]],
     };
     return { id, nombre, ciudad: ciudadId, dia, dura: 10 };

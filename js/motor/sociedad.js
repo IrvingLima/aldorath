@@ -230,8 +230,9 @@
     if (!c || p.ciudad !== c.sede || c.miembros.length >= S.cupo(c) || p.cobre < S.costoRecluta(c)) return null;
     p.cobre -= S.costoRecluta(c);
     const raza = Object.keys(D.nombres)[Math.floor(rng() * 7)];
-    const ya = new Set(c.miembros.map((m) => m.nombre).concat(p.nombre));
-    const nombre = A.bautizar(D.ciudades[c.sede].reino, rng, D.nombres[raza], ya).nombre;
+    // Nadie del clan ni de la ciudad responde ya por ese nombre.
+    let nombre = A.legado.bautizo(s, c.sede, raza, rng).nombre;
+    for (let i = 0; i < 20 && c.miembros.some((m) => m.nombre === nombre); i += 1) nombre = A.legado.bautizo(s, c.sede, raza, rng).nombre;
     const m = { nombre, raza, oficio: oficiosRecluta[Math.floor(rng() * oficiosRecluta.length)], poder: 3 + Math.floor(rng() * 8) + c.base * 2 };
     c.miembros.push(m);
     J.pasarHoras(s, 2);

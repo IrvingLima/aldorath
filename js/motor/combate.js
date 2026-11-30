@@ -67,7 +67,7 @@
     return {
       id: `e${i}`, bando: 'b', tipo: id, nombre: e.nombre, pv, pvMax: pv,
       dano: e.dano, escala: peligro, armadura: e.armadura, agilidad: e.agilidad, suerte: 2,
-      velocidad: 1, arquetipo: e.arquetipo || null, veneno: e.veneno, noMuerto: e.noMuerto, pesado: pv >= 300,
+      velocidad: 1, arquetipo: e.arquetipo || null, veneno: e.veneno, furia: e.furia, noMuerto: e.noMuerto, pesado: pv >= 300,
     };
   }
 
@@ -273,7 +273,8 @@
       if (!rivales.length) return;
       const objetivo = u.bando === 'a' ? rivales[0] : rivales[Math.floor(rng() * rivales.length)];
       u.turnos = (u.turnos || 0) + 1;
-      golpe(u, objetivo, u.pesado && u.turnos % 4 === 0 ? { nombre: 'Golpe brutal', mult: 1.35 } : undefined);
+      const furioso = u.furia && u.pv < u.pvMax * 0.3;
+      golpe(u, objetivo, u.pesado && u.turnos % 4 === 0 ? { nombre: 'Golpe brutal', mult: 1.35 } : furioso ? { nombre: 'Furia', mult: 1.2 } : undefined);
       // Las armas rápidas a veces golpean dos veces.
       if (u.velocidad > 1 && prob(rng, (u.velocidad - 1) * 100) && objetivo.pv > 0) golpe(u, objetivo);
     }

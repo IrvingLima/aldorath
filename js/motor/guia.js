@@ -57,7 +57,7 @@
     return texto;
   };
   // Hoy en la plaza: alguien que conoces y caras que cambian cada día.
-  G.enLaPlaza = function (s, n = 4) {
+  G.enLaPlaza = function (s, n = 6) {
     const p = s.personaje;
     const fuera = V.aqui(s).filter((x) => V.lugar(s, x) !== 'casa');
     const orden = fuera.slice().sort((a, b) => T.mezcla(`${a.id}p${s.mundo.dia}`) - T.mezcla(`${b.id}p${s.mundo.dia}`));

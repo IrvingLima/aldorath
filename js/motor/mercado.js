@@ -212,11 +212,12 @@
   };
   const enPlaza = (id) => D.objetos[id] && (D.objetos[id].clase === 'material' || D.objetos[id].clase === 'consumible');
   M.precioRapido = (s, id, i = 0) => Math.max(1, Math.round(P.precioVenta(s.personaje, id) * 0.9 * (M.demanda(s) === id ? 1.5 : 1) * Math.max(0.5, 1 - (saturado(s, id) + i) * 0.04)));
+  M.plazaAbierta = (s) => M.puestos(s).some((x) => x.abierto);
   M.venderRapido = function (s, id, cantidad) {
     const p = s.personaje;
     const n = Math.min(cantidad, p.mochila[id] || 0);
     if (!enPlaza(id)) return P.vender(p, id, cantidad);
-    if (n <= 0) return 0;
+    if (n <= 0 || !M.plazaAbierta(s)) return 0;
     let total = 0;
     for (let i = 0; i < n; i += 1) {
       total += M.precioRapido(s, id);

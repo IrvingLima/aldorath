@@ -60,7 +60,7 @@
       <div class="quien">${R.escudo(U.blasonPropio(s), { tam: 46, titulo: 'Tu blasón' })}<div>
         <h1>${esc(p.nombre)} ${esc(p.apellido || '')}</h1>
         <span><b>${T.edad(s)} años</b> · ${P.nombreRaza(p.razas)} · ${D.clases[p.clase].nombre} · Nivel ${p.nivel}</span>
-        <span>Rango <b>${P.rango(p)}</b> · ${D.estatus[p.estatus].nombre} · en ${esc(p.ciudad)}</span></div></div>
+        <span>Rango <b>${P.rango(p)}</b> · ${D.estatus[p.estatus].nombre} · en ${esc(p.ciudad)} · Ranura ${A.guardado.datos.lastSlot + 1}</span></div></div>
       <div class="barras">
         ${U.barra('vida', p.pv, P.pvMax(p), `Vida ${p.pv} / ${P.pvMax(p)}`)}
         ${U.barra('mana', p.mana, P.manaMax(p), `Maná ${p.mana} / ${P.manaMax(p)}`)}

@@ -161,7 +161,11 @@
   FX.hito = async function (sobre, titulo, texto) {
     FX.confeti(innerWidth * 0.3, innerHeight * 0.35, 70);
     FX.confeti(innerWidth * 0.7, innerHeight * 0.35, 70);
-    await U.dialogo(`<div class="celebra"><p class="sobre">${U.esc(sobre)}</p><h2>${U.esc(titulo)}</h2><p>${U.esc(texto)}</p></div>`, [['', 'Continuar', 'principal tarda']]);
+    // En una boda los dos blasones se juntan.
+    const s = U.estado;
+    const pareja = sobre === 'Boda' && s.personaje.pareja && s.mundo.personas[s.personaje.pareja];
+    const blasones = pareja ? `<div class="union">${A.arte.escudo(U.blasonPropio(s), { tam: 64 })}${A.arte.escudo(A.arte.persona(pareja), { tam: 64 })}</div>` : '';
+    await U.dialogo(`<div class="celebra">${blasones}<p class="sobre">${U.esc(sobre)}</p><h2>${U.esc(titulo)}</h2><p>${U.esc(texto)}</p></div>`, [['', 'Continuar', 'principal tarda']]);
   };
 
   const panelAjustes = () => `<p>Cuánto se mueve el juego. Vale para todas tus partidas.</p><div class="fila" role="group" aria-label="Efectos">${Object.entries(FX.NIVELES)

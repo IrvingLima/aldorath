@@ -290,7 +290,7 @@
     f *= 0.92 + (semilla % 17) / 100;
     if (s.mundo.plagas[c]) f *= 1.5;
     const enGuerra = s.mundo.guerras.some((gu) => [gu.a, gu.b].includes(reinoDe(c)));
-    if (enGuerra && (id === 'armas' || id === 'grano')) f *= id === 'armas' ? 1.4 : 1.35;
+    if (enGuerra && (id === 'armas' || id === 'grano')) f *= id === 'armas' ? 1.2 : 1.35;
     if (W.festivalHoy(s.mundo.dia)) f *= 0.95;
     return Math.round(g.base * f);
   };
@@ -410,7 +410,17 @@
     }
     const restos = W.restos(s, m, piso);
     // Pisos ya saqueados enseñan poco.
-    J.darXP(s, informe, Math.round(J.cobrarCaidos(s, informe, rng) * (restos === 1 ? 1 : 0.5)));
+    const llevaba = { ...p.mochila };
+    const ensena = J.cobrarCaidos(s, informe, rng);
+    if (restos < 1) {
+      // En un piso saqueado el botín y la experiencia se reducen igual que el oro.
+      informe.botin = informe.botin.filter((id) => {
+        if (rng() < restos) return true;
+        P.agregar(p, id, -Math.min(1, (p.mochila[id] || 0) - (llevaba[id] || 0)));
+        return false;
+      });
+    }
+    J.darXP(s, informe, Math.round(ensena * restos));
     if (informe.resultado === 'huida') {
       p.expedicion = null;
       informe.notas.push('Sales de la mazmorra a la carrera.');
@@ -418,7 +428,7 @@
     }
     const orden = D.rangos.findIndex((r) => r.id === m.rango);
     // Lo saqueado queda saqueado en el mundo: nada durante treinta días y después solo restos.
-    (s.mundo.saqueo[m.id] = s.mundo.saqueo[m.id] || [])[piso] = s.mundo.dia;
+    if (restos) (s.mundo.saqueo[m.id] = s.mundo.saqueo[m.id] || [])[piso] = s.mundo.dia;
     const oro = Math.round(40 * (orden + 1) ** 2.4 * (piso + 1) * (0.8 + rng() * 0.4) * restos);
     p.cobre += oro;
     informe.paga = oro;
@@ -509,9 +519,12 @@
     if (pelea.resultado !== 'victoria') p.pv = Math.max(1, p.pv);
     return { ...r, pelea };
   }
+  // La arena es campo de pruebas, no mina: un duelo al día en cada capital.
+  W.puedeDuelo = (s) => ((s.personaje.arena.duelos || {})[s.personaje.ciudad] !== s.mundo.dia);
   W.arena = function (s, rng = Math.random) {
     const p = s.personaje;
-    if (!D.capitales.includes(p.ciudad) || p.expedicion || p.pv < P.pvMax(p) * 0.3) return null;
+    if (!D.capitales.includes(p.ciudad) || p.expedicion || p.pv < P.pvMax(p) * 0.3 || !W.puedeDuelo(s)) return null;
+    p.arena.duelos = { ...(p.arena.duelos || {}), [p.ciudad]: s.mundo.dia };
     const { orden, nombre, pelea } = duelo(s, 0, rng);
     const informe = J.informe({ nombre: `Duelo contra ${nombre}` });
     Object.assign(informe, { pelea, resultado: pelea.resultado, prueba: true, amistoso: true, notas: [] });

@@ -7,7 +7,7 @@
   const ico = R.icono;
   const p = () => U.estado.personaje;
   const nombre = (x) => esc(L.nombreCompleto(x));
-  const blasonDe = (x, tam = 34) => R.escudo(R.persona(x), { tam, titulo: `Armas de ${x.apellido || x.nombre}` });
+  const blasonDe = (x, tam = 34) => R.escudo(R.persona(x), { tam, titulo: `${/^de /.test(x.apellido || '') ? 'Armas' : 'Armas de'} ${x.apellido || x.nombre}` });
   const oficio = (s, x) => (L.edad(s, x) < L.MAYORIA ? 'Aún en la niñez' : D.clases[x.clase].nombre);
   const rasgo = (s, x) => `${P.nombreRaza(x.razas)} · ${L.edad(s, x) < L.MAYORIA ? oficio(s, x) : `${oficio(s, x)} nivel ${x.nivel}`} · ${L.edad(s, x)} años`;
   const vinculo = (s, x) => {
@@ -48,7 +48,7 @@
       return linea(t.nombre, `${t.texto} 4 horas · ${cerrado ? 'cerrada de noche' : P.dinero(J.pagaTrabajo(per, t))}`, `${boton('trabajar', t.id, 'Un turno', !cerrado && per.fatiga < 95)}${boton('turnos', t.id, '×5', !cerrado && per.fatiga < 95)}`);
     });
     const presentes = V.aqui(s).filter((x) => V.lugar(s, x) !== 'casa')
-      .sort((a, b) => (per.afinidad[b.id] || 0) - (per.afinidad[a.id] || 0)).slice(0, 4).map((x) => `
+      .sort((a, b) => (per.afinidad[b.id] || 0) - (per.afinidad[a.id] || 0)).slice(0, 6).map((x) => `
       <button type="button" class="persona" data-accion="acercarse" data-valor="${x.id}">${blasonDe(x)}<span><strong>${nombre(x)}</strong><small>${V.lugares[V.lugar(s, x)]}</small><q>${esc(V.saludo(s, x))}</q></span></button>`);
     const cuentos = s.mundo.historias.filter((h) => h.ciudad === per.ciudad).slice(0, 5);
     const guia = per.victorias < 2 ? panel('Primeros pasos', `<ol>
@@ -153,6 +153,8 @@
           <dt>Gremio</dt><dd>Rango ${V.rangoDe(x)}${x.taller ? ' · tiene taller propio' : ''}</dd>
           ${amigos.length ? `<dt>Vínculos</dt><dd>${amigos.join('; ')}</dd>` : ''}
           ${x.recuerdos && x.recuerdos.length ? `<dt>Recuerda</dt><dd>${x.recuerdos.slice(0, 3).map((r) => r.texto).join(' ')}</dd>` : ''}</dl>
+        ${A.historias.de(x) ? `<div class="historia-propia"><h4>Su historia</h4><p>${A.historias.de(x).historia}</p>${per.peticiones[x.historia] ? `<p class="escena">${A.historias.de(x).final}</p>`
+    : `${boton('peticion', x.id, `Entregar ${A.historias.de(x).n} de ${D.objetos[A.historias.de(x).objeto].nombre.toLowerCase()} · ${P.dinero(A.historias.premio(A.historias.de(x)))}`, A.historias.puedeCumplir(s, x.id), 'principal', `Tienes ${per.mochila[A.historias.de(x).objeto] || 0}`)}`}</div>` : ''}
         <p class="pista-rutina">${ico('luna')} ${V.pista(x)}</p>
         ${V.rumoresDe(s, x.id).length ? `<h4>Lo que se cuenta</h4><ul class="diario">${V.rumoresDe(s, x.id).slice(-3).map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
         ${noble ? '<p class="alerta">Solo recibe a barones o más.</p>' : ''}
@@ -309,6 +311,6 @@
   };
 
   // ───── Partida ─────
-  vistas.partida = () => `${panel('Tus partidas', `<p>Se guardan solas después de cada acción. Tienes tres ranuras.</p>${U.panelRanuras()}`, true)}
+  vistas.partida = () => `${panel('Tus partidas', `<p>Se guardan solas después de cada acción. Tienes cinco ranuras.</p>${U.panelRanuras()}`, true)}
     ${panel('Empezar de cero', `<p>Borra el mundo entero de esta ranura: tu personaje, la Crónica y las vidas anteriores.</p>${boton('borrar', '', 'Borrar el mundo', true, 'peligro')}`, true)}`;
 })();

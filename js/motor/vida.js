@@ -12,7 +12,7 @@
 
   const ANIO = 120;
   // Densidad: las capitales bullen; las demás ciudades son más chicas.
-  V.cupo = (c) => (D.capitales.includes(c) ? 20 : 12);
+  V.cupo = (c) => (D.capitales.includes(c) ? 16 : 10);
   const elegir = (rng, lista) => lista[Math.floor(rng() * lista.length)];
   const nombre = (x) => L.nombreCompleto(x);
   const rangoDe = (rep) => D.rangos.filter((r) => rep >= r.rep).pop().id;
@@ -65,7 +65,7 @@
 
   V.contar = function (s, ciudad, texto, ids = [], importante = false) {
     s.mundo.historias.unshift({ dia: s.mundo.dia, ciudad, texto, ids });
-    s.mundo.historias.length = Math.min(s.mundo.historias.length, 150);
+    s.mundo.historias.length = Math.min(s.mundo.historias.length, 300);
     if (importante) W.noticia(s, texto);
   };
 
@@ -116,7 +116,7 @@
     const p = s.personaje;
     const mapa = vivosPorCiudad(s);
     Object.values(mapa).forEach((gente) => gente.forEach((x) => {
-      if (x.muerto || L.edad(s, x) < L.MAYORIA) return;
+      if (x.muerto || x.fijo || L.edad(s, x) < L.MAYORIA) return;
       V.animar(x, rng);
       if (x.herido > 0) { x.herido -= 1; return; }
       const suerte = rng();
@@ -166,7 +166,7 @@
       // Vínculos entre la propia gente: amistades, rencillas y bodas.
       if (rng() < 0.12 && gente.length > 1) {
         const otro = elegir(rng, gente);
-        if (otro === x || otro.muerto || L.edad(s, otro) < L.MAYORIA) return;
+        if (otro === x || otro.muerto || otro.fijo || L.edad(s, otro) < L.MAYORIA) return;
         V.animar(otro, rng);
         const afines = otro.ambicion === x.ambicion || otro.caracter === x.caracter;
         const cambio = Math.round((rng() - (afines ? 0.25 : 0.45)) * 24);
@@ -181,7 +181,7 @@
           x.pareja = otro.id;
           otro.pareja = x.id;
           V.contar(s, x.ciudad, `Boda en ${x.ciudad}: ${nombre(x)} y ${nombre(otro)}.`, [x.id, otro.id]);
-          if (!silencio && p && (L.esNotable(s, x) || L.esNotable(s, otro))) J.cronica(s, 'mundo', `Boda en ${x.ciudad}: ${nombre(x)} y ${nombre(otro)}.`);
+          if (!silencio && p && (x.ciudad === p.ciudad || L.esNotable(s, x) || L.esNotable(s, otro))) J.cronica(s, 'mundo', `Boda en ${x.ciudad}: ${nombre(x)} y ${nombre(otro)}.`);
         }
       }
     }));
@@ -255,7 +255,7 @@
     const razaDe = (i) => p.razas[i % p.razas.length];
     const sinPadres = p.origen === 'huerfano';
     // En una familia nadie comparte nombre.
-    const usados = new Set([p.nombre]);
+    const usados = new Set([p.nombre, ...Object.values(s.mundo.personas).filter((q) => !q.muerto && q.ciudad === yo.ciudad).map((q) => q.nombre)]);
     const nombreDe = (raza, genero = null) => {
       const n = A.bautizar(D.ciudades[yo.ciudad].reino, Math.random, D.nombres[raza], usados, new Set(), genero).nombre;
       usados.add(n);
@@ -436,6 +436,7 @@
       informe.notas.push(`${x.nombre} se lleva la victoria y no piensa dejar que lo olvides.`);
       recordar(s, x, 'Te derrotó en un duelo.');
     }
+    delete D.enemigos.rival;
     return informe;
   }
   V.retar = function (s, id, rng = Math.random) {

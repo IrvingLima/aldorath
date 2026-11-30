@@ -131,7 +131,7 @@
         muerto ? '' : boton('jefeMundo', j.id, presente ? (per.ciudad === j.ciudad ? 'Ir a la cacería' : 'Está lejos') : 'Aún no', presente && per.ciudad === j.ciudad, 'principal'));
     });
     return `${panel('Arena', `<p class="tenue">Los duelos no son a muerte. Solo en las capitales.</p>${lista([
-      linea('Duelo', `Victorias: ${per.arena.victorias}`, boton('duelo', '', 'Pelear', capital && per.pv >= P.pvMax(per) * 0.3, '', capital ? 'Estás demasiado herido' : 'Solo en capitales')),
+      linea('Duelo', `Victorias: ${per.arena.victorias}`, boton('duelo', '', 'Pelear', capital && per.pv >= P.pvMax(per) * 0.3 && W.puedeDuelo(s), '', !capital ? 'Solo en capitales' : !W.puedeDuelo(s) ? 'Ya peleaste hoy aquí' : 'Estás demasiado herido')),
       linea('Torneo semanal', `Cada 7 días (hoy es el día ${s.mundo.dia}). Tres rondas. Ganados: ${per.arena.torneos}`, boton('torneo', '', 'Inscribirse', W.hayTorneo(s) && per.pv >= P.pvMax(per) * 0.5, '', !capital ? 'Solo en capitales' : !W.hayTorneo(s) ? 'Hoy no hay torneo' : 'Pide media vida')),
     ])}`)}
     ${panel('Guerra', lista(s.mundo.guerras.map((g, i) => ({ g, i })).filter(({ g }) => W.guerrasAqui(s).includes(g)).map(({ g, i }) => linea(`${g.a} contra ${g.b}`, `Combatirás por ${D.ciudades[per.ciudad].reino}.`, boton('guerra', i, 'Ir al frente'))), 'Aquí no hay guerra.'))}

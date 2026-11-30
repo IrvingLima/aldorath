@@ -323,6 +323,9 @@
     const p = s.personaje;
     const m = s.mundo;
     if (p.expedicion && !expedicionSana(p.expedicion)) p.expedicion = null;
+    if (p.expedicion && !(m.saqueo || {})[p.expedicion.id]) {
+      m.saqueo = { ...(m.saqueo || {}), [p.expedicion.id]: Array(p.expedicion.piso).fill(m.dia) };
+    }
     if (p.acompanante && !acompananteSano(m, p.acompanante)) p.acompanante = null;
     if (p.embarazo && !(objeto(p.embarazo) && m.personas[p.embarazo.con] && Number.isFinite(p.embarazo.dias))) p.embarazo = null;
     if (p.pareja && !m.personas[p.pareja]) { p.pareja = null; p.casado = false; }
@@ -350,6 +353,7 @@
     if (!m.guerras.every(guerraSana) || !Object.values(m.personas).every(personaSana)) return false;
     if (p.expedicion && !expedicionSana(p.expedicion)) return false;
     if (p.acompanante && !acompananteSano(m, p.acompanante)) return false;
+    if (p.pareja && !m.personas[p.pareja]) return false;
     if (p.embarazo && !(m.personas[p.embarazo.con] && Number.isFinite(p.embarazo.dias))) return false;
     const listas = ['diario', 'hazanas', 'armasGuardadas', 'armadurasGuardadas', 'recetas', 'oficios', 'cartas', 'ramas', 'efectos', 'tierras', 'companeros', 'bendiciones', 'menores', 'bestias', 'deudas', 'rivales', 'visitadas'];
     if (!listas.every((k) => Array.isArray(p[k]))) return false;

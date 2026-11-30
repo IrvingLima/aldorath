@@ -70,6 +70,7 @@
     familia: 'La pareja necesita trato; los hijos, una casa en la ciudad donde estás.', casa: 'En tu casa duermes gratis y guardas cosas en el cofre.',
     ficha: 'Desde 20, cada punto de atributo cuesta dos.', recolectar: 'La primera emboscada de cada zona no mata. Las siguientes sí.', gente: 'La gente cambia de sitio según la hora, el día y el tiempo que haga.',
   };
+  U.consejos = CONSEJOS;
   const contenido = U.contenido;
   U.contenido = function () {
     const per = p();
@@ -288,7 +289,7 @@
         return `<div data-buscar="${sinTildes(D.objetos[id].nombre)}" data-clase="${D.objetos[id].clase}"><span><strong>${D.objetos[id].nombre} ×${per.mochila[id]}</strong>${o.gusta ? ' <span class="vinculo">Le interesa</span>' : ''}${o.demanda ? ' <span class="vinculo">Muy buscado</span>' : ''}${o.saturado ? ' <span class="vinculo rival">Mercado saturado</span>' : ''}<small>Comprador ${o.cliente.nombre}. ${M.pista(per, id)}</small></span>
           <span class="fila">${botones}${per.mochila[id] > 1 ? boton('trato', `${sel.id}|${id}|0|99`, 'Vender todo') : ''}</span></div>`;
       }).join('');
-      cuerpo = `<section class="panel ancho"><div class="con-icono">${R.escudo(R.de(sel.tendero), { tam: 48 })}<div><h2>${sel.nombre}</h2><small>${esc(sel.tendero)}</small></div></div><p class="globo">${U.respuesta && U.puestoRespuesta === sel.id ? esc(U.respuesta) : sel.frase}</p>
+      cuerpo = `<section class="panel ancho"><div class="con-icono">${R.escudo(R.de(sel.tendero), { tam: 48 })}<div><h2>${sel.nombre}</h2><small>${esc(sel.tendero)}</small></div></div><p class="globo ${U.respuesta && U.puestoRespuesta === sel.id ? U.reaccion || '' : ''}">${U.respuesta && U.puestoRespuesta === sel.id ? esc(U.respuesta) : sel.frase}</p>
           ${sel.id === 'armero' ? lista([linea(`Reparar: ${esc(P.nombreArma(per.arma))}`, `Durabilidad ${per.arma.durabilidad} / ${P.durabilidadMax(per.arma)}`, boton('reparar', '', costo ? P.dinero(costo) : 'Intacta', costo > 0 && per.cobre >= costo, '', costo ? 'No te alcanza' : 'No lo necesita'))]) : ''}
           <div class="fila filtros"><input type="search" id="buscar-puesto" placeholder="Buscar en este puesto…" aria-label="Buscar en este puesto" value="${esc(U.filtroPuesto)}">
           <select id="clase-puesto" aria-label="Filtrar por tipo">${Object.entries(CLASES_PUESTO).map(([v, t]) => `<option value="${v}" ${U.clasePuesto === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
@@ -327,6 +328,7 @@
     const r = M.vender(U.estado, puesto, id, Number(nivel), Number(n));
     if (!r) { U.avisar('El puesto ya no atiende.'); return; }
     U.respuesta = r.texto;
+    U.reaccion = r.hecho ? 'asiente' : 'niega';
     U.puestoRespuesta = puesto;
     U.avisar(r.texto);
     if (G.activo(p())) G.paso(U.estado, 'mercado');
